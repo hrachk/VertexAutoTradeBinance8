@@ -1,0 +1,293 @@
+@page "/grid"
+@using VertexAutoTrade.Core.Grid
+@using VertexAutoTradeBinance8.Web.Services
+@using System.Globalization
+@inject GridLabService Lab
+@inject VertexAutoTradeBinance8.Web.Services.Auth.AuthSessionService Auth
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>Grid Lab — Vertex</PageTitle>
+
+<div class="gl">
+    <header class="gl-head">
+        <div>
+            <h1>Grid Lab</h1>
+            <p class="gl-lede">
+                Trend-aligned grids on a separate Demo book. In a downtrend the grid only sells rallies and buys
+                them back one step lower; in an uptrend it only buys dips and sells one step higher. A neutral grid
+                that does both lost about 25% on 2 years of data, so it is used only when there is no trend.
+            </p>
+        </div>
+        <dl class="gl-kpis">
+            <div><dt>Capital</dt><dd>@Usd(_totCapital)</dd></div>
+            <div><dt>Equity</dt><dd>@Usd(_totEquity)</dd></div>
+            <div><dt>Realised</dt><dd class="@Cls(_totRealized)">@Signed(_totRealized)</dd></div>
+            <div><dt>Open P&amp;L</dt><dd class="@Cls(_totOpen)">@Signed(_totOpen)</dd></div>
+            <div><dt>Cycles</dt><dd>@_totCycles</dd></div>
+        </dl>
+    </header>
+
+    <section class="gl-new" aria-label="New grid">
+        <div class="gl-form">
+            <label>Symbol<input @bind="_sym" @bind:event="oninput" placeholder="BTCUSDT" /></label>
+            <label>Capital, USDT<input type="number" min="50" step="50" @bind="_capital" /></label>
+            <label>Leverage<input type="number" min="1" max="20" step="1" @bind="_opt.Leverage" /></label>
+            <label>Levels per side<input type="number" min="3" max="12" step="1" @bind="_opt.LevelsPerSide" /></label>
+            <label>Step, × ATR(1h)<input type="number" min="0.5" max="5" step="0.25" @bind="_opt.AtrStepMult" /></label>
+            <label>Max loss to stop<span class="gl-unit"><input type="number" min="0.02" max="0.3" step="0.01" @bind="_opt.RiskBudgetPct" /> of capital</span></label>
+            <label class="gl-check"><input type="checkbox" @bind="_opt.AutoBias" /> Follow the trend</label>
+            @if (!_opt.AutoBias)
+            {
+                <label>Direction
+                    <select @bind="_opt.Mode">
+                        <option value="@GridMode.Neutral">Neutral</option>
+                        <option value="@GridMode.Long">Long only</option>
+                        <option value="@GridMode.Short">Short only</option>
+                    </select>
+                </label>
+            }
+            <div class="gl-actions">
+                <button class="gl-btn" @onclick="PreviewAsync" disabled="@_busy">Preview</button>
+                <button class="gl-btn gl-primary" @onclick="Start" disabled="@(_busy || _plan == null)">Start grid</button>
+            </div>
+        </div>
+
+        @if (_msg != null)
+        {
+            <p class="gl-msg @(_msgErr ? "err" : "")">@_msg</p>
+        }
+
+        @if (_plan != null)
+        {
+            var mode = _plan.Slots.All(s => s.IsLong) ? "Long — buys dips" : _plan.Slots.All(s => !s.IsLong) ? "Short — sells rallies" : "Neutral — both sides";
+            <div class="gl-preview">
+                <div class="gl-plan">
+                    <h2>@_sym.ToUpperInvariant() · @mode</h2>
+                    <p class="gl-sub">Price @Px(_pvPrice) · ATR(1h) @_pvAtr.ToString("P2") · efficiency @_pvEr.ToString("0.00") · trend @TrendWord(_pvTrend)</p>
+                    <dl class="gl-facts">
+                        <div><dt>Step</dt><dd>@_plan.StepPct.ToString("P2")</dd></div>
+                        <div><dt>Order size</dt><dd>@Usd(_plan.NotionalPerLevel)</dd></div>
+                        <div><dt>Profit per cycle</dt><dd class="g">+@Usd(_plan.ProfitPerCycle)</dd></div>
+                        <div><dt>Loss if the stop is hit</dt><dd class="l">−@Usd(_plan.WorstCaseLoss)</dd></div>
+                        <div><dt>Max position</dt><dd>@Usd(_plan.MaxNotional)</dd></div>
+                        <div><dt>Margin at max</dt><dd>@Usd(_plan.MarginAtFullInventory)</dd></div>
+                        @if (_plan.LongStop > 0)
+                        {
+                            <div><dt>Long stop · liquidation</dt><dd>@Px(_plan.LongStop) · @(_plan.LiquidationLong > 0 ? Px(_plan.LiquidationLong) : "none")</dd></div>
+                        }
+                        @if (_plan.ShortStop > 0)
+                        {
+                            <div><dt>Short stop · liquidation</dt><dd>@Px(_plan.ShortStop) · @Px(_plan.LiquidationShort)</dd></div>
+                        }
+                    </dl>
+                    @foreach (var w in _plan.Warnings)
+                    {
+                        <p class="gl-warn">@w</p>
+                    }
+                </div>
+                <GridLadder Plan="_plan" Price="_pvPrice" />
+            </div>
+        }
+    </section>
+
+    @if (_grids.Count == 0)
+    {
+        <p class="gl-empty">No grids yet. Pick a liquid symbol (BTC, ETH, SOL, XRP, DOGE), preview the plan, then start it.</p>
+    }
+
+    @foreach (var e in _grids)
+    {
+        var g = e.Grid;
+        var price = Lab.PriceOf(g.Symbol) is var p && p > 0 ? p : g.LastPrice;
+        var eq = g.Equity(price);
+        var open = g.Bot?.Unrealized(price) ?? 0m;
+        var realized = g.RealizedTotal + (g.Bot?.RealizedPnl ?? 0m);
+        <article class="gl-card" @key="e.Id">
+            <header class="gl-card-h">
+                <h2>@g.Symbol</h2>
+                <span class="gl-status s-@g.Status.ToString().ToLowerInvariant()">@StatusWord(g.Status)</span>
+                @if (g.Bot != null)
+                {
+                    <span class="gl-mode">@g.ActiveMode</span>
+                }
+                <span class="gl-why">@g.StatusReason</span>
+                <span class="gl-sp"></span>
+                @if (g.Status is GridStatus.Stopped or GridStatus.Cooldown)
+                {
+                    <button class="gl-btn" @onclick="() => Lab.Restart(e.Id)">Restart</button>
+                }
+                @if (g.Status != GridStatus.Stopped)
+                {
+                    <button class="gl-btn gl-danger" @onclick="() => Lab.StopAndClose(e.Id)">Stop and close</button>
+                }
+                else if (g.Bot is null or { HasOpenLots: false })
+                {
+                    <button class="gl-btn" @onclick="() => Lab.Remove(e.Id)">Remove</button>
+                }
+            </header>
+
+            <div class="gl-card-b">
+                <dl class="gl-facts">
+                    <div><dt>Price</dt><dd>@Px(price)</dd></div>
+                    <div><dt>Equity</dt><dd>@Usd(eq) <small class="@Cls(eq - g.Capital)">@Pct((eq - g.Capital) / g.Capital)</small></dd></div>
+                    <div><dt>Realised</dt><dd class="@Cls(realized)">@Signed(realized)</dd></div>
+                    <div><dt>Open P&amp;L</dt><dd class="@Cls(open)">@Signed(open)</dd></div>
+                    <div><dt>Cycles · stops</dt><dd>@(g.CyclesTotal + (g.Bot?.Cycles ?? 0)) · @g.Stops</dd></div>
+                    <div><dt>Fees</dt><dd>@Usd(g.FeesTotal + (g.Bot?.FeesPaid ?? 0m))</dd></div>
+                    <div><dt>Max drawdown</dt><dd>@g.MaxDrawdown.ToString("P1")</dd></div>
+                    <div><dt>Regime</dt><dd>ER @g.LastEr.ToString("0.00") · ATR @g.LastAtrPct.ToString("P2") · @TrendWord(g.LastTrend)</dd></div>
+                </dl>
+                @if (g.Bot != null)
+                {
+                    <GridLadder Plan="g.Bot.Plan" Price="price" />
+                }
+            </div>
+
+            @if (g.Bot is { RecentFills.Count: > 0 })
+            {
+                <details class="gl-fills">
+                    <summary>Last fills</summary>
+                    <table>
+                        <thead><tr><th>Time (UTC)</th><th>Fill</th><th>Side</th><th class="n">Price</th><th class="n">Qty</th><th class="n">P&amp;L</th></tr></thead>
+                        <tbody>
+                            @foreach (var f in g.Bot.RecentFills.AsEnumerable().Reverse().Take(25))
+                            {
+                                <tr>
+                                    <td>@f.Utc.ToString("dd.MM HH:mm:ss")</td>
+                                    <td>@FillWord(f.Kind)</td>
+                                    <td class="@(f.IsLong ? "g" : "l")">@(f.IsLong ? "Long" : "Short")</td>
+                                    <td class="n">@Px(f.Price)</td>
+                                    <td class="n">@f.Qty.ToString("0.####", CultureInfo.InvariantCulture)</td>
+                                    <td class="n @Cls(f.Pnl)">@Signed(f.Pnl)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </details>
+            }
+        </article>
+    }
+
+    <p class="gl-note">
+        Backtest of these defaults (Binance 5m, Dec 2024 – Nov 2026, maker 0.02%, taker 0.05%):
+        +17% average over 2 years on BTC, ETH, SOL, BNB, XRP and DOGE, +15% over the last year,
+        max drawdown 11–32%. Past results do not guarantee future ones. Fills here are simulated
+        from last price every 2 s; no real orders are sent.
+    </p>
+</div>
+
+@code {
+    private List<GridLabEntry> _grids = new();
+    private GridOptions _opt = new();
+    private string _sym = "BTCUSDT";
+    private decimal _capital = 1000m;
+    private GridPlan? _plan;
+    private decimal _pvPrice, _pvAtr, _pvEr;
+    private int _pvTrend;
+    private string? _msg;
+    private bool _msgErr, _busy;
+    private decimal _totCapital, _totEquity, _totRealized, _totOpen;
+    private int _totCycles;
+    private DateTime _lastRender;
+
+    protected override void OnInitialized()
+    {
+        if (!Auth.IsAuthenticated) { Nav.NavigateTo("/login", replace: true); return; }
+        Refresh();
+        Lab.Changed += OnChanged;
+    }
+
+    private void OnChanged()
+    {
+        if (DateTime.UtcNow - _lastRender < TimeSpan.FromSeconds(1)) return;
+        _lastRender = DateTime.UtcNow;
+        _ = InvokeAsync(() => { Refresh(); StateHasChanged(); });
+    }
+
+    private void Refresh()
+    {
+        _grids = Lab.Snapshot().OrderBy(g => g.Grid.Status == GridStatus.Stopped).ThenBy(g => g.Grid.Symbol).ToList();
+        _totCapital = _totEquity = _totRealized = _totOpen = 0m;
+        _totCycles = 0;
+        foreach (var e in _grids)
+        {
+            var g = e.Grid;
+            var px = Lab.PriceOf(g.Symbol) is var p && p > 0 ? p : g.LastPrice;
+            _totCapital += g.Capital;
+            _totEquity += g.Equity(px);
+            _totRealized += g.RealizedTotal + (g.Bot?.RealizedPnl ?? 0m);
+            _totOpen += g.Bot?.Unrealized(px) ?? 0m;
+            _totCycles += g.CyclesTotal + (g.Bot?.Cycles ?? 0);
+        }
+    }
+
+    private async Task PreviewAsync()
+    {
+        _busy = true; _msg = null; _plan = null;
+        try
+        {
+            var sym = Norm(_sym);
+            var r = await Lab.PreviewAsync(sym, _capital, _opt);
+            _pvPrice = r.price; _pvAtr = r.atrPct; _pvEr = r.er; _pvTrend = r.trend;
+            if (r.plan == null) { _msg = "Cannot build this grid: " + r.reject; _msgErr = true; }
+            else
+            {
+                _plan = r.plan;
+                if (_pvEr > _opt.RangeMaxEr)
+                {
+                    _msg = $"The market is trending hard right now (efficiency {_pvEr:0.00}). The grid will wait and start once it calms down.";
+                    _msgErr = false;
+                }
+            }
+        }
+        catch (Exception ex) { _msg = "Preview failed: " + ex.Message; _msgErr = true; }
+        finally { _busy = false; }
+    }
+
+    private void Start()
+    {
+        try
+        {
+            Lab.Create(Norm(_sym), _capital, GridLabService.Clone(_opt));
+            _msg = $"{Norm(_sym)} grid started. It arms within a minute once the 1h regime is read.";
+            _msgErr = false;
+            _plan = null;
+            Refresh();
+        }
+        catch (Exception ex) { _msg = ex.Message; _msgErr = true; }
+    }
+
+    private static string Norm(string s)
+    {
+        s = (s ?? "").Trim().ToUpperInvariant();
+        return s.EndsWith("USDT") ? s : s + "USDT";
+    }
+
+    private static string Usd(decimal v) => "$" + v.ToString("#,0.00", CultureInfo.InvariantCulture);
+    private static string Signed(decimal v) => (v >= 0 ? "+" : "−") + "$" + Math.Abs(v).ToString("#,0.00", CultureInfo.InvariantCulture);
+    private static string Pct(decimal v) => (v >= 0 ? "+" : "−") + Math.Abs(v).ToString("P1", CultureInfo.InvariantCulture);
+    private static string Cls(decimal v) => v > 0 ? "g" : v < 0 ? "l" : "";
+    private static string Px(decimal v) => v >= 100 ? v.ToString("#,0.00", CultureInfo.InvariantCulture)
+                                         : v >= 1 ? v.ToString("0.0000", CultureInfo.InvariantCulture)
+                                         : v.ToString("0.000000", CultureInfo.InvariantCulture);
+    private static string TrendWord(int t) => t > 0 ? "up" : t < 0 ? "down" : "flat";
+    private static string StatusWord(GridStatus s) => s switch
+    {
+        GridStatus.Running => "Running",
+        GridStatus.Paused => "Paused",
+        GridStatus.Cooldown => "Cooldown",
+        GridStatus.Stopped => "Stopped",
+        _ => "Waiting",
+    };
+    private static string FillWord(string k) => k switch
+    {
+        "OPEN" => "Open",
+        "TP" => "Take-profit",
+        "STOP" => "Stop",
+        "CLOSE" => "Closed",
+        _ => k,
+    };
+
+    public void Dispose() => Lab.Changed -= OnChanged;
+}

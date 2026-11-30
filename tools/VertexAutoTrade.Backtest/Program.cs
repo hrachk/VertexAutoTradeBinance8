@@ -24,6 +24,32 @@ var toUtc = DateTime.UtcNow.Date.AddHours(DateTime.UtcNow.Hour);
 var fromUtc = toUtc.AddDays(-days);
 var warm = fromUtc.AddDays(-100); // daily EMA21 / 80 D1 bars of warm-up
 
+// Local kline cache instead of Binance REST: --datadb C:\Vertex\Engines\client_001\datadb
+string datadb = Arg("datadb", "");
+async Task<List<Binance.Net.Objects.Models.Futures.BinanceFuturesUsdtKline>> Kl(string s, string tf, DateTime from)
+    => datadb.Length > 0
+        ? DatadbStore.Load(datadb, s, tf).Where(k => k.OpenTime >= from && k.OpenTime < toUtc).ToList()
+        : await KlineStore.LoadAsync(s, tf, from, toUtc);
+
+if (args.Contains("--grid"))
+{
+    var gridData = new List<(string, List<Binance.Net.Objects.Models.Futures.BinanceFuturesUsdtKline>, List<Binance.Net.Objects.Models.Futures.BinanceFuturesUsdtKline>)>();
+    foreach (var s in symbols)
+    {
+        try { gridData.Add((s, await Kl(s, "5m", fromUtc), await Kl(s, "1h", fromUtc.AddDays(-30)))); }
+        catch (Exception ex) { Console.WriteLine($"  skip {s}: {ex.Message}"); }
+    }
+    var go = new VertexAutoTrade.Core.Grid.GridOptions();
+    if (Arg("grid-step", "") is { Length: > 0 } gs) go.AtrStepMult = decimal.Parse(gs);
+    if (Arg("grid-levels", "") is { Length: > 0 } gl) go.LevelsPerSide = int.Parse(gl);
+    if (args.Contains("--grid-neutral")) go.AutoBias = false;
+    var md = $"# Grid Lab replay {fromUtc:yyyy-MM-dd} → {toUtc:yyyy-MM-dd}\n\nstep {go.AtrStepMult}×ATR(1h), {go.LevelsPerSide} levels/side, stop {go.StopBufferSteps} steps out, " +
+             $"risk {go.RiskBudgetPct:P0} of capital to stop, {go.Leverage}× leverage, trend-aligned={go.AutoBias}\n\n" + GridReplay.Run(gridData, fromUtc, go);
+    File.WriteAllText(Path.Combine(outDir, "grid_summary.md"), md);
+    Console.WriteLine(md);
+    return;
+}
+
 Console.WriteLine($"Vertex backtest {fromUtc:yyyy-MM-dd} → {toUtc:yyyy-MM-dd HH}:00 UTC | {symbols.Length} symbols | exec={execTf} | risk/trade={riskPct:P2}");
 var data = new List<SymbolData>();
 foreach (var s in symbols)
@@ -34,11 +60,11 @@ foreach (var s in symbols)
         var sd = new SymbolData
         {
             Symbol = s,
-            M15 = await KlineStore.LoadAsync(s, "15m", fromUtc.AddDays(-3), toUtc),
-            H1 = await KlineStore.LoadAsync(s, "1h", fromUtc.AddDays(-10), toUtc),
-            H4 = await KlineStore.LoadAsync(s, "4h", fromUtc.AddDays(-20), toUtc),
-            D1 = await KlineStore.LoadAsync(s, "1d", warm, toUtc),
-            Exec = await KlineStore.LoadAsync(s, execTf, fromUtc.AddDays(-1), toUtc),
+            M15 = await Kl(s, "15m", fromUtc.AddDays(-3)),
+            H1 = await Kl(s, "1h", fromUtc.AddDays(-10)),
+            H4 = await Kl(s, "4h", fromUtc.AddDays(-20)),
+            D1 = await Kl(s, "1d", warm),
+            Exec = await Kl(s, execTf, fromUtc.AddDays(-1)),
             ExecBar = KlineStore.Duration(execTf),
         };
         Console.WriteLine($"15m={sd.M15.Count} 1h={sd.H1.Count} exec={sd.Exec.Count}");

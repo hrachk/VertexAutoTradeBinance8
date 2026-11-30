@@ -1,0 +1,56 @@
+@using VertexAutoTrade.Core.Grid
+@using System.Globalization
+
+@* The grid drawn as a price ladder, highest price on top. Each row is one level:
+   red rows sell (open a short), green rows buy (open a long); a filled row holds an
+   open lot that is waiting to take profit one row back toward the centre.
+   The amber line is the current price; the dashed rows are the stops. *@
+<div class="lad" role="img" aria-label="@Aria()">
+    @foreach (var row in Rows())
+    {
+        if (row.IsPrice)
+        {
+            <div class="lad-row lad-price"><span class="lad-px">@Px(row.Price)</span><span class="lad-bar"></span><span class="lad-tag">now</span></div>
+        }
+        else if (row.IsStop)
+        {
+            <div class="lad-row lad-stop"><span class="lad-px">@Px(row.Price)</span><span class="lad-bar"></span><span class="lad-tag">stop</span></div>
+        }
+        else
+        {
+            var s = row.Slot!;
+            <div class="lad-row @(s.IsLong ? "lad-buy" : "lad-sell") @(s.Filled ? "lad-filled" : "")"
+                 title="@(s.IsLong ? "Buy" : "Sell") @Px(s.OpenPrice) → take profit @Px(s.TakeProfitPrice) · @s.Cycles cycles">
+                <span class="lad-px">@Px(s.OpenPrice)</span>
+                <span class="lad-bar"></span>
+                <span class="lad-tag">@(s.Filled ? (s.IsLong ? "long open" : "short open") : (s.IsLong ? "buy" : "sell"))@(s.Cycles > 0 ? $" · {s.Cycles}×" : "")</span>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public GridPlan Plan { get; set; } = new();
+    [Parameter] public decimal Price { get; set; }
+
+    private sealed record Row(decimal Price, GridSlot? Slot, bool IsPrice, bool IsStop);
+
+    private IEnumerable<Row> Rows()
+    {
+        var rows = Plan.Slots.Select(s => new Row(s.OpenPrice, s, false, false)).ToList();
+        if (Plan.ShortStop > 0) rows.Add(new Row(Plan.ShortStop, null, false, true));
+        if (Plan.LongStop > 0) rows.Add(new Row(Plan.LongStop, null, false, true));
+        if (Price > 0) rows.Add(new Row(Price, null, true, false));
+        return rows.OrderByDescending(r => r.Price).ThenBy(r => r.IsPrice ? 0 : 1);
+    }
+
+    private string Aria()
+    {
+        int open = Plan.Slots.Count(s => s.Filled);
+        return $"Grid of {Plan.Slots.Count} levels, step {Plan.StepPct:P2}, {open} open lots, price {Px(Price)}";
+    }
+
+    private static string Px(decimal v) => v >= 100 ? v.ToString("#,0.00", CultureInfo.InvariantCulture)
+                                         : v >= 1 ? v.ToString("0.0000", CultureInfo.InvariantCulture)
+                                         : v.ToString("0.000000", CultureInfo.InvariantCulture);
+}

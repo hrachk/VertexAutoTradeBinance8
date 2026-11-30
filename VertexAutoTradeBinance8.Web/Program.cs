@@ -104,6 +104,9 @@ builder.Services.AddSingleton<MarketDataLiveState>();
 builder.Services.AddSingleton<VertexAutoTradeBinance8.Web.Services.DemoAccountService>();
 builder.Services.AddSingleton<VertexAutoTradeBinance8.Web.Services.Twa.TwaDashboardService>();
 builder.Services.AddHostedService<VertexAutoTradeBinance8.Web.Services.DemoAutoTradeService>();
+// Grid Lab: trend-aligned grids on their own Demo book (no real orders).
+builder.Services.AddSingleton<VertexAutoTradeBinance8.Web.Services.GridLabService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<VertexAutoTradeBinance8.Web.Services.GridLabService>());
 builder.Services.AddSingleton<DecisionMarkersFileService>();
 
 builder.Services.AddSingleton<IAiPulseEngine, AiPulseEngine>();

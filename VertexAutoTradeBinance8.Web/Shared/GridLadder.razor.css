@@ -1,0 +1,35 @@
+.lad {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 260px;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+}
+
+.lad-row {
+    display: grid;
+    grid-template-columns: 92px 1fr 110px;
+    align-items: center;
+    gap: 10px;
+    height: 20px;
+    color: var(--vx-muted, #8c96a4);
+}
+
+.lad-px { text-align: right; }
+.lad-tag { font-size: 11px; white-space: nowrap; }
+.lad-bar { height: 8px; border-radius: 2px; background: var(--vx-line, #222831); }
+
+.lad-sell .lad-bar { background: color-mix(in srgb, var(--vx-ask, #f0465a) 22%, transparent); }
+.lad-buy .lad-bar { background: color-mix(in srgb, var(--vx-bid, #1fc47f) 22%, transparent); }
+
+/* A filled level holds inventory — the only solid bars on the ladder. */
+.lad-sell.lad-filled .lad-bar { background: var(--vx-ask, #f0465a); }
+.lad-buy.lad-filled .lad-bar { background: var(--vx-bid, #1fc47f); }
+.lad-filled { color: var(--vx-text, #e8ecf1); }
+
+.lad-price { color: var(--vx-amber, #e5a93a); font-weight: 700; height: 16px; }
+.lad-price .lad-bar { height: 2px; background: var(--vx-amber, #e5a93a); }
+
+.lad-stop { color: var(--vx-ask, #f0465a); }
+.lad-stop .lad-bar { height: 0; border-top: 1px dashed var(--vx-ask, #f0465a); background: none; }
