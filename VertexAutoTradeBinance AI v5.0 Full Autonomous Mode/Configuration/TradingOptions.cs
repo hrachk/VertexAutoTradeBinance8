@@ -38,8 +38,9 @@ public class TradingOptions
     /// but NO orders are sent. PositionSupervisor continues to run normally
     /// (SL/BE management of already-open positions is unaffected).
     /// Toggle from Web UI: Settings → "AutoTrade — Order Execution".
+    /// Off unless the config says otherwise, so a lost settings file can never start real trading.
     /// </summary>
-    public bool EnableExecution { get; set; } = true;
+    public bool EnableExecution { get; set; } = false;
 
     /// <summary>
     /// UI Demo/Live switch, written by the web into appsettings.runtime.json.

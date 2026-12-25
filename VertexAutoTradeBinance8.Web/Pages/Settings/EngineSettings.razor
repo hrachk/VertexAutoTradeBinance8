@@ -1,5 +1,7 @@
 ﻿@page "/settings/engine"
+@using VertexAutoTradeBinance8.Web.Services
 @inject ConfigEditorService ConfigSvc
+@inject RuntimeConfigService RuntimeCfg
 
 <h3>Engine Configuration</h3>
 
@@ -43,8 +45,16 @@
         _cfg = ConfigSvc.Load();
     }
 
-    void Save()
+    // Only the fields on this form are written. Saving the whole typed object used to replace the
+    // file and erase every other setting, API keys and the AutoTrade switch included.
+    async Task Save()
     {
-        ConfigSvc.Save(_cfg);
+        var h = _cfg.HedgeKill;
+        await RuntimeCfg.SetValueAsync("HedgeKill:Mode", (object)h.Mode);
+        await RuntimeCfg.SetValueAsync("HedgeKill:UseCooldown", (object)h.UseCooldown);
+        await RuntimeCfg.SetValueAsync("HedgeKill:CooldownMinutes", (object)h.CooldownMinutes);
+        await RuntimeCfg.SetValueAsync("HedgeKill:GivebackBucketLow", (object)h.GivebackBucketLow);
+        await RuntimeCfg.SetValueAsync("HedgeKill:GivebackBucketMid", (object)h.GivebackBucketMid);
+        await RuntimeCfg.SetValueAsync("HedgeKill:GivebackBucketHigh", (object)h.GivebackBucketHigh);
     }
 }

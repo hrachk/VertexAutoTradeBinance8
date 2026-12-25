@@ -31,6 +31,7 @@ namespace VertexAutoTradeBinance8.Services.Ws
         // =====================================================
         private CancellationToken _startCt;
         private bool _isRestarting;
+        private CancellationTokenSource? _keyWait;
 
         public BinanceUserDataSubscriber(
             ILogger<BinanceUserDataSubscriber> logger,
@@ -51,12 +52,14 @@ namespace VertexAutoTradeBinance8.Services.Ws
         {
             _startCt = ct;
 
-            using var rest = _factory.CreateRestClient();
-            if (rest == null)
+            if (!_factory.TryGetCredentials(out _, out _, out _))
             {
-                _logger.LogWarning("[USERDATA] REST disabled");
+                _logger.LogWarning("[USERDATA] No API keys: the live account is not watched. Checking for keys every 30 s.");
+                WaitForKeys();
                 return;
             }
+
+            using var rest = _factory.CreateRestClient();
 
             _logger.LogInformation("[USERDATA] REST ping starting...");
             var ping = await rest.UsdFuturesApi.Account.GetAccountInfoV3Async(ct: ct);
@@ -130,6 +133,27 @@ namespace VertexAutoTradeBinance8.Services.Ws
             StartKeepAliveTimer();
 
             _logger.LogInformation("[USERDATA] WS subscribed ✓ keepalive={min}min", KeepAliveIntervalMinutes);
+        }
+
+        public void StopWaitingForKeys() => _keyWait?.Cancel();
+
+        /// <summary>Starts the account stream as soon as keys are saved, without an Engine restart.</summary>
+        private void WaitForKeys()
+        {
+            _keyWait?.Cancel();
+            var cts = _keyWait = new CancellationTokenSource();
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    while (!_factory.TryGetCredentials(out _, out _, out _))
+                        await Task.Delay(TimeSpan.FromSeconds(30), cts.Token);
+                    _logger.LogInformation("[USERDATA] API keys found, starting the account stream");
+                    await StartAsync(cts.Token);
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception ex) { _logger.LogError(ex, "[USERDATA] could not start after keys were added"); }
+            });
         }
 
         // =============================================================

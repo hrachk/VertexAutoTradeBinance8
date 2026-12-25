@@ -1396,7 +1396,7 @@
             <div class="st-card-sub">Key execution switches — also available in the Engine tab.</div>
             <div class="st-toggle-row">
                 <label class="st-toggle">
-                    <input type="checkbox" checked="@GetBool("Trading:EnableExecution", true)" @onchange="OnEnableExecutionToggle" />
+                    <input type="checkbox" checked="@GetBool("Trading:EnableExecution", false)" @onchange="OnEnableExecutionToggle" />
                     <span>Enable real order execution (off = signal-only / dry-run)</span>
                 </label>
             </div>
@@ -1540,7 +1540,7 @@
             </div>
             <div class="st-toggle-row">
                 <label class="st-toggle">
-                    <input type="checkbox" checked="@GetBool("Trading:EnableExecution", true)" @onchange="OnEnableExecutionToggle" />
+                    <input type="checkbox" checked="@GetBool("Trading:EnableExecution", false)" @onchange="OnEnableExecutionToggle" />
                     <span>Enable real order execution (off = signal-only / dry-run)</span>
                 </label>
             </div>
@@ -1663,7 +1663,7 @@
 
     </div>;
 
-    private Task OnEnableExecutionToggle(ChangeEventArgs e) => SetAsync("Trading:EnableExecution", (bool)(e.Value ?? true));
+    private Task OnEnableExecutionToggle(ChangeEventArgs e) => SetAsync("Trading:EnableExecution", (bool)(e.Value ?? false));
     private Task OnSupervisorManageTPToggle(ChangeEventArgs e) => SetAsync("Trading:SupervisorManageTP", (bool)(e.Value ?? true));
     private Task OnDebugToggle(ChangeEventArgs e) => SetAsync("Debug:EnableStrategyDebug", (bool)(e.Value ?? true));
     private Task OnHedgeKillModeChanged(ChangeEventArgs e) => SetAsync("HedgeKill:Mode", e.Value?.ToString() ?? "Hybrid");

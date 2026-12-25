@@ -31,22 +31,4 @@ public class ConfigEditorService
         return JsonSerializer.Deserialize<EngineConfigRoot>(json,
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new EngineConfigRoot();
     }
-
-    public void SaveAndApply(EngineConfigRoot cfg)
-    {
-        var json = JsonSerializer.Serialize(cfg, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(_runtimePath, json);
-
-        _runtime.Set(cfg);
-    }
-
-    public void Save(EngineConfigRoot cfg)
-    {
-        var json = JsonSerializer.Serialize(cfg, new JsonSerializerOptions
-        {
-            WriteIndented = true
-        });
-
-        File.WriteAllText(_runtimePath, json);
-    }
 }

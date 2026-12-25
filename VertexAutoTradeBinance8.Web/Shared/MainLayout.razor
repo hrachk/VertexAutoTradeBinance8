@@ -354,7 +354,7 @@
     private bool ShowMobileSidebar;
     private bool SidebarCollapsed;
     private string _strategyMode = "Auto";
-    private bool _autoTradeEnabled = true;
+    private bool _autoTradeEnabled;
     private string? _logMsg;
     private bool _demoModeEnabled;
 
@@ -450,7 +450,7 @@
         {
             var cfg = await RuntimeCfg.GetEffectiveConfigAsync();
             // Read Trading:EnableExecution (the correct path).
-            // Falls back to true if the key is absent (default = trading enabled).
+            // Absent key = OFF, the same default as the Engine.
             var node = cfg["Trading"]?["EnableExecution"];
             if (node != null) _autoTradeEnabled = node.GetValue<bool>();
         }

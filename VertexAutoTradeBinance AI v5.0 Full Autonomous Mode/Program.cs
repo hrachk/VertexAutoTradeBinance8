@@ -231,7 +231,8 @@ public class Program
                                 ? BinanceEnvironment.Testnet
                                 : BinanceEnvironment.Live;
 
-                            opt.ApiCredentials = new BinanceCredentials(apiKey, apiSecret);
+                            if (!string.IsNullOrWhiteSpace(apiKey) && !string.IsNullOrWhiteSpace(apiSecret))
+                                opt.ApiCredentials = new BinanceCredentials(apiKey, apiSecret);
                             opt.AutoTimestamp = true;
                             opt.RequestTimeout = TimeSpan.FromSeconds(15);
                         });
@@ -249,7 +250,8 @@ public class Program
                                 : BinanceEnvironment.Live;
 
                             // ✅ Binance.Net v12: BinanceCredentials
-                            opt.ApiCredentials = new BinanceCredentials(
+                            if (!string.IsNullOrWhiteSpace(cfg.ApiKey) && !string.IsNullOrWhiteSpace(cfg.SecretKey))
+                                opt.ApiCredentials = new BinanceCredentials(
                                 cfg.ApiKey,
                                 cfg.SecretKey);
                         });

@@ -64,11 +64,15 @@ public sealed class BinanceClientFactory
         return !string.IsNullOrWhiteSpace(apiKey) && !string.IsNullOrWhiteSpace(apiSecret);
     }
 
+    /// <summary>
+    /// REST client with the current keys, or a public one while no keys are configured.
+    /// Prices, klines and exchange info need no keys, so Demo keeps running without them;
+    /// account and order calls then return a "no credentials" error result and send nothing.
+    /// </summary>
     public BinanceRestClient CreateRestClient()
     {
-        if (!ResolveCredentials(out var apiKey, out var apiSecret, out var source))
-            throw new InvalidOperationException(
-                "Binance API credentials missing. Switch to LIVE and save API keys, or set Binance:ApiKey in config.");
+        bool hasKeys = ResolveCredentials(out var apiKey, out var apiSecret, out var source);
+        if (!hasKeys) source = "public";
 
         var fp = source + ":" + apiKey.GetHashCode();
         if (_cachedRest != null && _cachedKeyFingerprint == fp)
@@ -82,13 +86,16 @@ public sealed class BinanceClientFactory
             try { _cachedRest?.Dispose(); } catch { }
 
             var opt = _options.CurrentValue;
+            if (!hasKeys)
+                _logger.LogWarning("[BINANCE] No API keys: public market data only. Demo works, the live account and real orders do not. Add keys in Settings, Connection.");
             _logger.LogInformation(
                 "[BINANCE] Creating REST client source={src} Mode={Mode}",
                 source, opt.UseTestnet ? "TESTNET" : "LIVE");
 
             _cachedRest = new BinanceRestClient(cfg =>
             {
-                cfg.ApiCredentials = new BinanceCredentials(apiKey, apiSecret);
+                if (hasKeys)
+                    cfg.ApiCredentials = new BinanceCredentials(apiKey, apiSecret);
                 cfg.Environment = opt.UseTestnet
                     ? BinanceEnvironment.Testnet
                     : BinanceEnvironment.Live;

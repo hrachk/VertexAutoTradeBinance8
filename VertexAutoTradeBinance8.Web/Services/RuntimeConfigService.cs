@@ -108,9 +108,7 @@ public sealed class RuntimeConfigService
         await _writeLock.WaitAsync();
         try
         {
-            var root = File.Exists(_runtimePath)
-                ? await ReadJsonFileStrippingCommentsAsync(_runtimePath) ?? new JsonObject()
-                : new JsonObject();
+            var root = await ReadForEditAsync();
 
             var segments = configPath.Split(':', StringSplitOptions.RemoveEmptyEntries);
             JsonObject current = root;
@@ -130,7 +128,11 @@ public sealed class RuntimeConfigService
 
             await WriteAtomicAsync(root);
 
-            _logger.LogInformation("[RuntimeConfig] {path} = {value}", configPath, value?.ToJsonString() ?? "null");
+            bool secret = configPath.Contains("Key", StringComparison.OrdinalIgnoreCase)
+                || configPath.Contains("Secret", StringComparison.OrdinalIgnoreCase)
+                || configPath.Contains("Token", StringComparison.OrdinalIgnoreCase)
+                || configPath.Contains("Password", StringComparison.OrdinalIgnoreCase);
+            _logger.LogInformation("[RuntimeConfig] {path} = {value}", configPath, secret ? "(hidden)" : value?.ToJsonString() ?? "null");
         }
         finally
         {
@@ -183,7 +185,7 @@ public sealed class RuntimeConfigService
         {
             if (!File.Exists(_runtimePath)) return;
 
-            var root = await ReadJsonFileStrippingCommentsAsync(_runtimePath) ?? new JsonObject();
+            var root = await ReadForEditAsync();
             var segments = configPath.Split(':', StringSplitOptions.RemoveEmptyEntries);
 
             JsonObject? current = root;
@@ -200,6 +202,17 @@ public sealed class RuntimeConfigService
         }
     }
 
+    /// <summary>
+    /// The current file, ready to be changed and written back. A file that exists but cannot be parsed
+    /// is an error: treating it as empty would erase every other setting, API keys included.
+    /// </summary>
+    private async Task<JsonObject> ReadForEditAsync()
+    {
+        if (!File.Exists(_runtimePath)) return new JsonObject();
+        return await ReadJsonFileStrippingCommentsAsync(_runtimePath)
+            ?? throw new InvalidDataException($"{_runtimePath} is not valid JSON. Nothing was saved; fix the file or restore {Path.GetFileName(_runtimePath)}.bak.");
+    }
+
     private async Task WriteAtomicAsync(JsonObject root)
     {
         var dir = Path.GetDirectoryName(_runtimePath);
@@ -209,6 +222,7 @@ public sealed class RuntimeConfigService
         var json = root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
 
         await File.WriteAllTextAsync(tmpPath, json);
+        if (File.Exists(_runtimePath)) File.Copy(_runtimePath, _runtimePath + ".bak", overwrite: true);
         File.Move(tmpPath, _runtimePath, overwrite: true);
     }
 
@@ -278,12 +292,9 @@ public sealed class RuntimeConfigService
         try
         {
             // If runtime file already has meaningful content, don't overwrite
-            if (File.Exists(_runtimePath))
-            {
-                var existing = await ReadJsonFileStrippingCommentsAsync(_runtimePath);
-                if (existing != null && existing.Count > 2)
-                    return; // already initialised (>2 sections = not the empty stub)
-            }
+            var existing = await ReadForEditAsync();
+            if (existing.Count > 2)
+                return; // already initialised (>2 sections = not the empty stub)
 
             // Seed from base appsettings.json — extract only the keys
             // that the Settings UI manages (sparse subset of the full config)
@@ -325,9 +336,9 @@ public sealed class RuntimeConfigService
                 }
             }
 
-            var seedText = seed.ToJsonString(new System.Text.Json.JsonSerializerOptions
-                { WriteIndented = true });
-            await File.WriteAllTextAsync(_runtimePath, seedText);
+            // Whatever the short file already holds (API keys, for one) wins over the seed.
+            DeepMerge(seed, existing);
+            await WriteAtomicAsync(seed);
             _logger.LogInformation("[RuntimeConfig] Seeded runtime.json with {n} sections from base config",
                 seed.Count);
         }

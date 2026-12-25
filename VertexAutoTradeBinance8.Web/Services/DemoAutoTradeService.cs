@@ -148,7 +148,7 @@ public sealed class DemoAutoTradeService : BackgroundService
         }
         catch { }
 
-        var liveOn = _cfg.GetValue("Trading:EnableExecution", true);
+        var liveOn = _cfg.GetValue("Trading:EnableExecution", false);
         var clients = await _db.GetClientsForIndependentDemoAsync(liveOn);
         if (clients.Count == 0)
             clients = DiscoverDemoLedgers();
