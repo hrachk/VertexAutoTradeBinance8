@@ -47,6 +47,7 @@ public sealed class AuthSessionService : IAsyncDisposable
     private readonly EmailService _email;
 
     public AuthSessionService(
+        IJSRuntime js,
         ClientDbService db,
         SessionTokenService tokens,
         EmailService email,
@@ -56,6 +57,7 @@ public sealed class AuthSessionService : IAsyncDisposable
         ILogger<AuthSessionService> log,
         RuntimeConfigService? runtime = null)
     {
+        _js = js; // needed on /login too: that page has no MainLayout to call InitializeAsync
         _db        = db;
         _tokens    = tokens;
         _email     = email;
@@ -165,9 +167,7 @@ public sealed class AuthSessionService : IAsyncDisposable
                 }
             }
 
-            // Restore demo mode preference
-            var demoVal = await js.InvokeAsync<string?>("vertexAuth.getCookie", DemoCookie);
-            _demoMode = demoVal != "live";
+            // Demo or LIVE comes from the client record (BindDemoForClient). A browser cookie must not decide it.
         }
         catch (Exception ex)
         {

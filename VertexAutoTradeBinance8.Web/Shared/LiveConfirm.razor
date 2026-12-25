@@ -1,0 +1,57 @@
+@* Asks before anything that changes the real account. Demo actions never open it. *@
+@if (_ask != null)
+{
+    <div class="lc-back" @onclick="() => Answer(false)">
+        <div class="lc" role="alertdialog" aria-modal="true" aria-labelledby="lc-title" @onclick:stopPropagation="true" @onkeydown="Key" tabindex="-1" @ref="_box">
+            <p class="lc-mode">Real money</p>
+            <h2 id="lc-title">@_ask.Title</h2>
+            @if (_ask.Lines.Length > 0)
+            {
+                <dl>
+                    @foreach (var (k, v) in _ask.Lines)
+                    {
+                        <div><dt>@k</dt><dd>@v</dd></div>
+                    }
+                </dl>
+            }
+            <div class="lc-act">
+                <button class="lc-no" @onclick="() => Answer(false)">Cancel</button>
+                <button class="@(_ask.Buy ? "lc-yes lc-buy" : "lc-yes")" @onclick="() => Answer(true)">@_ask.Yes</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private sealed record Ask(string Title, string Yes, bool Buy, (string, string)[] Lines, TaskCompletionSource<bool> Done);
+    private Ask? _ask;
+    private ElementReference _box;
+    private bool _focus;
+
+    /// <summary>True when the person confirmed. A second question cancels the first.</summary>
+    public Task<bool> AskAsync(string title, string yes, bool buy, params (string, string)[] lines)
+    {
+        _ask?.Done.TrySetResult(false);
+        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _ask = new Ask(title, yes, buy, lines, tcs);
+        _focus = true;
+        _ = InvokeAsync(StateHasChanged);
+        return tcs.Task;
+    }
+
+    private void Answer(bool ok)
+    {
+        var a = _ask;
+        _ask = null;
+        a?.Done.TrySetResult(ok);
+    }
+
+    private void Key(KeyboardEventArgs e) { if (e.Key == "Escape") Answer(false); }
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (!_focus || _ask == null) return;
+        _focus = false;
+        try { await _box.FocusAsync(); } catch { /* the page is going away */ }
+    }
+}

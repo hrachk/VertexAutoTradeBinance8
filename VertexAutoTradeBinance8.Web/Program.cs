@@ -73,6 +73,7 @@ builder.Services.AddSingleton<VertexAutoTradeBinance8.Web.Services.Auth.OAuthSer
 builder.Services.AddHttpClient("oauth", c => { c.Timeout = TimeSpan.FromSeconds(10); });
 builder.Services.AddSingleton<VertexAutoTradeBinance8.Web.Services.Auth.SessionTokenService>();
 builder.Services.AddScoped<VertexAutoTradeBinance8.Web.Services.Auth.AuthSessionService>();
+builder.Services.AddScoped<VertexAutoTradeBinance8.Web.Services.Auth.LiveAccountGate>();
 builder.Services.AddScoped<VertexAutoTradeBinance8.Web.Services.ClientDataService>();
 builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler,
     VertexAutoTradeBinance8.Web.Services.UserCircuitHandler>();

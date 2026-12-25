@@ -7,6 +7,7 @@
 @inject BinanceClientFactory Factory
 @inject BinanceAlgoOrderService AlgoOrders
 @inject IJSRuntime JS
+@inject VertexAutoTradeBinance8.Web.Services.Auth.LiveAccountGate Gate
 @implements IAsyncDisposable
 
 <PageTitle>Vertex · Multi Chart</PageTitle>
@@ -649,8 +650,7 @@ html,body{background:var(--bg);overflow:hidden;}
     // ── Fetch klines from Binance Futures ────────────────────────
     async Task<List<KlineDto>?> FetchKlinesAsync(string symbol, string tf)
     {
-        var client = Factory.TryCreateRestClient();
-        if (client == null) return null;
+        var client = Factory.CreateRestClient(); // candles are public, no keys needed
 
         var interval = tf switch
         {
@@ -810,7 +810,7 @@ html,body{background:var(--bg);overflow:hidden;}
     {
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(false);
             if (client == null) return;
 
             bool MatchOrder(OrderRow o) =>
@@ -832,7 +832,7 @@ html,body{background:var(--bg);overflow:hidden;}
                     orderId = tpOrders[tpIndex].OrderId;
             }
 
-            if (orderId == null) return;
+            if (orderId == null) { await LoadOpenOrdersAsync(); return; }
             using var cts2 = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             await client.UsdFuturesApi.Trading.CancelOrderAsync(symbol, orderId.Value, ct: cts2.Token);
             await LoadOpenOrdersAsync();
@@ -841,10 +841,10 @@ html,body{background:var(--bg);overflow:hidden;}
     }
 
     // ── Place new SL or TP via Algo Orders API ────────────────
-    async Task PlaceProtectiveLevelAsync(string symbol, string side,
+    async Task<bool> PlaceProtectiveLevelAsync(string symbol, string side,
         decimal qty, bool isStopLoss, decimal price)
     {
-        if (price <= 0 || qty <= 0) return;
+        if (price <= 0 || qty <= 0 || !Gate.IsLive) return false;
         try
         {
             var closeSide = side == "LONG"
@@ -858,15 +858,14 @@ html,body{background:var(--bg);overflow:hidden;}
             if (algoId.Length > 32) algoId = algoId[..32];
             string orderType = isStopLoss ? "STOP_MARKET" : "TAKE_PROFIT_MARKET";
 
-            await AlgoOrders.PlaceConditionalAsync(
+            bool ok = await AlgoOrders.PlaceConditionalAsync(
                 symbol: symbol, side: closeSide, positionSide: posSide,
                 type: orderType, quantity: qty, triggerPrice: price,
                 workingType: "MARK_PRICE", reduceOnly: true,
                 ct: CancellationToken.None, clientAlgoId: algoId);
-
-            await LoadOpenOrdersAsync();
+            return ok;
         }
-        catch { }
+        catch { return false; }
     }
 
     // ── Dispose chart DotNet refs ─────────────────────────────
@@ -944,9 +943,9 @@ html,body{background:var(--bg);overflow:hidden;}
             {
                 var pos = Pos();
                 if (pos == null) return;
-                await _page.CancelProtectiveLevelAsync(_symbol, _side, isStopLoss: true);
-                await Task.Delay(80);
-                await _page.PlaceProtectiveLevelAsync(_symbol, _side, pos.Qty, true, price);
+                // New stop first, then the old one goes: the position is never left without a stop.
+                if (await _page.PlaceProtectiveLevelAsync(_symbol, _side, pos.Qty, true, price))
+                    await _page.CancelProtectiveLevelAsync(_symbol, _side, isStopLoss: true);
                 await _page.InvokeAsync(async () =>
                 {
                     await _page.RefreshTpSlLinesAsync(_slot);
@@ -969,9 +968,8 @@ html,body{background:var(--bg);overflow:hidden;}
             {
                 var pos = Pos();
                 if (pos == null) return;
-                await _page.CancelProtectiveLevelAsync(_symbol, _side, false, tpIndex);
-                await Task.Delay(80);
-                await _page.PlaceProtectiveLevelAsync(_symbol, _side, pos.Qty, false, price);
+                if (await _page.PlaceProtectiveLevelAsync(_symbol, _side, pos.Qty, false, price))
+                    await _page.CancelProtectiveLevelAsync(_symbol, _side, false, tpIndex);
                 await _page.InvokeAsync(async () =>
                 {
                     await _page.RefreshTpSlLinesAsync(_slot);
@@ -988,6 +986,7 @@ html,body{background:var(--bg);overflow:hidden;}
             var pos = Pos();
             if (pos == null) return;
             await _page.PlaceProtectiveLevelAsync(_symbol, _side, pos.Qty, false, price);
+            await _page.LoadOpenOrdersAsync();
             await _page.InvokeAsync(async () =>
             {
                 await _page.RefreshTpSlLinesAsync(_slot);

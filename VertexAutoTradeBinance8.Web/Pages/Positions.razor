@@ -9,6 +9,7 @@
 @inject IConfiguration _cfg
 @inject VertexAutoTradeBinance8.Web.Services.BinanceTimeService BinanceTime
 @inject VertexAutoTradeBinance8.Web.Services.DemoAccountService DemoSvc
+@inject VertexAutoTradeBinance8.Web.Services.Auth.LiveAccountGate Gate
 @implements IDisposable
 
 <PageTitle>Positions — Vertex</PageTitle>
@@ -1434,8 +1435,25 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:13px;font-fa
     async Task SetDemoMode(bool demo)
     {
         _demoMode = demo;
-        await LoadDemoData();
+        _error = string.Empty;
+        _confirmPos = _partialPos = _posLevPos = null;
+        _positions = new(); _openOrders = new(); _histOrders = new(); _pnlRows = new();
+        if (demo) await LoadDemoData();
+        else await RefreshAll();
     }
+
+    // Demo rows act on the demo book only. Real rows need the account switched to LIVE.
+    bool CloseDemo(PosRow p, int pct)
+    {
+        if (!_demoMode) return false;
+        var d = DemoSvc.GetSnapshot().Positions.FirstOrDefault(x => x.Symbol == p.Symbol && x.Side == p.Side);
+        var (ok, err) = d == null ? (false, "This demo position is already closed") : DemoSvc.ClosePosition(d.Id, pct, "Manual");
+        ShowToast(ok ? $"[DEMO] Closed {pct}% of {p.Symbol}" : err, ok);
+        _confirmPos = _partialPos = null;
+        _ = LoadDemoData();
+        return true;
+    }
+    const string NeedLive = "Switch the account to LIVE to act on real positions";
 
     async Task LoadDemoData()
     {
@@ -1504,12 +1522,12 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:13px;font-fa
 
     async Task PartialCloseConfirmed()
     {
-        if (_partialPos == null) return;
+        if (_partialPos == null || CloseDemo(_partialPos, _partialPct)) return;
         _actionLoading = true; StateHasChanged();
         try
         {
-            var client = Factory.TryCreateRestClient();
-            if (client == null) { ShowToast("No API credentials", false); return; }
+            var client = Gate.Client(_demoMode);
+            if (client == null) { ShowToast(NeedLive, false); return; }
             var p = _partialPos;
             bool isL = p.Side == "LONG";
             decimal totalQty = p.Entry > 0 ? p.SizeUsdt / p.Entry : 0m;
@@ -1569,8 +1587,8 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:13px;font-fa
         _posLevSaving = true; _posLevErr = ""; StateHasChanged();
         try
         {
-            var c = Factory.TryCreateRestClient();
-            if (c == null) { _posLevErr = "No API credentials"; return; }
+            var c = Gate.Client(_demoMode);
+            if (c == null) { _posLevErr = _demoMode ? "Leverage of an open Demo position cannot change" : NeedLive; return; }
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             var r = await c.UsdFuturesApi.Account.ChangeInitialLeverageAsync(_posLevPos.Symbol, _posLevVal, ct: cts.Token);
             if (r.Success)
@@ -1667,13 +1685,15 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:13px;font-fa
     {
         await LoadHandsOffAsync(); // restore hands-off state from previous session
         LiveState.PriceTicked += OnLivePriceTick;
-        await RefreshAll();
+        _demoMode = DemoSvc.DemoMode;
+        if (_demoMode) { await LoadDemoData(); _loading = false; }
+        else await RefreshAll();
         // Pre-seed sparklines from klines snapshot so cards show a real
         // price history immediately — without this the buffer starts empty
         // and sparkline shows a flat line with a sudden spike on first tick.
         _ = Task.Run(SeedSparklinesFromSnapshotAsync);
         _timer = new System.Threading.Timer(async _ =>
-            await InvokeAsync(async () => { await FetchPositions(); StateHasChanged(); }),
+            await InvokeAsync(async () => { if (_demoMode) await LoadDemoData(); else await FetchPositions(); StateHasChanged(); }),
             null, 3000, 3000);
     }
 
@@ -1708,6 +1728,7 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:13px;font-fa
     async Task SetTab(int t)
     {
         _tab = t;
+        if (_demoMode) return; // the demo book is already loaded
         if (t == 1 && !_openOrders.Any()) await FetchOrders();
         if (t == 2 && !_histOrders.Any()) await FetchHistory();
         if (t == 3 && !_pnlRows.Any())   await FetchPnl();
@@ -1715,6 +1736,7 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:13px;font-fa
 
     async Task RefreshAll()
     {
+        if (_demoMode) { await LoadDemoData(); return; }
         _loading = true;
         _error = string.Empty;
         StateHasChanged();
@@ -1727,6 +1749,7 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:13px;font-fa
 
     async Task FetchPositions()
     {
+        if (_demoMode) { await LoadDemoData(); return; }
         try
         {
             var client = Factory.TryCreateRestClient();
@@ -1966,12 +1989,12 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:13px;font-fa
 
     async Task CloseConfirmed()
     {
-        if (_confirmPos == null) return;
+        if (_confirmPos == null || CloseDemo(_confirmPos, 100)) return;
         _actionLoading = true; StateHasChanged();
         try
         {
-            var client = Factory.TryCreateRestClient();
-            if (client == null) { ShowToast("No API connection", false); return; }
+            var client = Gate.Client(_demoMode);
+            if (client == null) { ShowToast(NeedLive, false); return; }
             var p    = _confirmPos;
             var isL  = p.Side == "LONG";
             var side = isL ? OrderSide.Sell : OrderSide.Buy;
@@ -1987,8 +2010,12 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:13px;font-fa
                     if (sym?.LotSizeFilter?.StepSize > 0) stepSize = sym.LotSizeFilter.StepSize;
                 }
             } catch { }
-            decimal rawQty = p.SizeUsdt / (p.Mark > 0 ? p.Mark : p.Entry);
-            decimal qty = Math.Floor(rawQty / stepSize) * stepSize;
+            // Exact size from the exchange: rebuilding it from value and price left a remainder open
+            // or, in hedge mode, asked for more than the position holds.
+            var held = await client.UsdFuturesApi.Account.GetPositionInformationAsync(p.Symbol, ct: cts.Token);
+            if (!held.Success || held.Data == null) { ShowToast($"Not closed: {held.Error?.Message}", false); return; }
+            decimal qty = held.Data.Where(x => isL ? x.Quantity > 0 : x.Quantity < 0).Select(x => Math.Abs(x.Quantity)).FirstOrDefault();
+            if (qty <= 0) { ShowToast("This position is already closed", false); _confirmPos = null; await FetchPositions(); return; }
             var res = await client.UsdFuturesApi.Trading.PlaceOrderAsync(
                 symbol: p.Symbol, side: side, type: FuturesOrderType.Market,
                 quantity: qty, positionSide: pos, ct: cts.Token);
@@ -2007,6 +2034,14 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:13px;font-fa
 
     async Task CancelOrder(OrdRow o)
     {
+        if (_demoMode)
+        {
+            var d = DemoSvc.GetSnapshot().PendingOrders.FirstOrDefault(x => x.Symbol == o.Symbol && x.CreatedAtUtc == o.Time);
+            ShowToast(d != null && DemoSvc.CancelPendingOrder(d.Id) ? "[DEMO] Order cancelled" : "This demo order is already gone", d != null);
+            await LoadDemoData();
+            return;
+        }
+        if (!Gate.IsLive) { ShowToast(NeedLive, false); return; }
         try
         {
             if (o.IsAlgo)

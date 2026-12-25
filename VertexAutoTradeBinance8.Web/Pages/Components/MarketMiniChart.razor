@@ -182,7 +182,7 @@
     {
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Factory.CreateRestClient();
             if (client == null)
             {
                 Console.WriteLine("[MiniChart] REST: no client (ApiKey empty?)");

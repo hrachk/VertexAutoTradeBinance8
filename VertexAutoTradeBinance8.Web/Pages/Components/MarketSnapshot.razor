@@ -23,6 +23,7 @@
 @inject VertexAutoTradeBinance8.Web.Services.ClientDataService ClientData
 @using VertexAutoTradeBinance8.Web.Services.Auth
 @inject AuthSessionService Auth
+@inject LiveAccountGate Gate
 @inject VertexAutoTradeBinance8.Web.Services.RealDcaHistoryReader RealDcaHistory
 @inject IJSRuntime JS
 @implements IAsyncDisposable
@@ -1415,7 +1416,7 @@
                                                         disabled="@(_cancellingOrderId == o.OrderId)"
                                                         @onclick="() => FillOrderAtMarketAsync(o)">⚡ Fill Now</button>
                                                 <button class="mk-oo-cancel" disabled="@(_cancellingOrderId == o.OrderId)"
-                                                        @onclick="() => CancelOpenOrderAsync(o)">
+                                                        @onclick="() => CancelOpenOrderAskedAsync(o)">
                                                     @(_cancellingOrderId == o.OrderId ? "…" : "Cancel")
                                                 </button>
                                             }
@@ -3178,6 +3179,8 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
 }
 </style>
 
+<LiveConfirm @ref="_confirm" />
+
 @if (_levPos != null)
 {
     <div class="mk-overlay" @onclick="() => { _levPos = null; _levErr = string.Empty; }">
@@ -3550,6 +3553,9 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
         if (_disposed) return;
         if (_demoMode == DemoAccount.DemoMode) return;
         _demoMode = DemoAccount.DemoMode;
+        _openOrders = new();   // rows of the other account must not stay on screen
+        _allPositions = new();
+        _lastPositionsFetchOk = false;
         _activeSignal = null;
         _selectedPosition = null;
         _manualSlPrice = 0;
@@ -3998,7 +4004,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
                     var saved = System.Text.Json.JsonSerializer.Deserialize<SavedMarketState>(savedJson);
                     if (saved != null)
                     {
-                        _demoMode = saved.demoMode;
+                        _demoMode = DemoAccount.DemoMode; // the session decides, not the browser
                         if (!string.IsNullOrEmpty(saved.ooTab)) _ooActiveTab = saved.ooTab;
                         _chartMaximized = saved.chartMaximized;
 
@@ -5121,7 +5127,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
             // _emergencyFetchInProgress flag blocking other symbols.
             if (!anyLoaded)
             {
-                var client = Factory.TryCreateRestClient();
+                var client = Factory.CreateRestClient();
                 if (client != null)
                 {
                     using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
@@ -5214,7 +5220,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
             {
                 try
                 {
-                    var client = Factory.TryCreateRestClient();
+                    var client = Factory.CreateRestClient();
                     if (client != null)
                     {
                         var interval = tf switch
@@ -5286,7 +5292,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
         _emergencyFetchInProgress = true;
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Factory.CreateRestClient();
             if (client == null) return;
 
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
@@ -6341,11 +6347,21 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
     {
         if (price <= 0) return;
         _orderError = string.Empty;
+        if (_demoMode)
+        {
+            // Demo: put the clicked price in the ticket, where size and protection are visible.
+            if (_activeSignal == null || _activeSignal.Symbol != _activeSym) OpenManualPanelFor(_activeSym, price);
+            if (_activeSignal != null) _activeSignal.Side = side.ToUpperInvariant() == "BUY" ? "BUY" : "SELL";
+            _orderType = "Limit";
+            _orderPrice = _symTickSize > 0 ? RoundPrice(price) : price;
+            await InvokeAsync(StateHasChanged);
+            return;
+        }
         StateHasChanged();
 
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(_demoMode);
             if (client == null)
             {
                 _orderError = "Binance client not available";
@@ -6383,6 +6399,9 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
             if (_symStep <= 0) await LoadSymbolPrecisionAsync(sym);
             if (_symStep > 0)
                 qty = Math.Floor(qty / _symStep) * _symStep;
+
+            if (!await OkLive($"{(orderSide == OrderSide.Buy ? "Buy" : "Sell")} limit {Coin(sym)}?", "Place limit order", orderSide == OrderSide.Buy,
+                    ("Price", FmtP(price)), ("Quantity", $"{qty} {Coin(sym)}"), ("Value", $"{qty * price:N2} USDT"))) return;
 
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             var result = await client.UsdFuturesApi.Trading.PlaceOrderAsync(
@@ -6485,7 +6504,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
         _slTpDragBusy = true;
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(_demoMode);
             if (client == null)
             {
                 _orderError = "Binance client not available.";
@@ -6707,7 +6726,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
         _slTpDragBusy = true;
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(_demoMode);
             if (client == null) return;
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
 
@@ -6810,7 +6829,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
             }
             else
             {
-                var client = Factory.TryCreateRestClient();
+                var client = Gate.Client(_demoMode);
                 if (client == null) return;
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
                 await client.UsdFuturesApi.Trading.CancelOrderAsync(pos.Symbol, toCancel.OrderId, ct: cts.Token);
@@ -6946,7 +6965,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
         _levPos = pos; _levVal = pos.Leverage; _levErr = ""; _levMax = 125;
         try
         {
-            var c = Factory.TryCreateRestClient();
+            var c = Gate.Client(_demoMode);
             if (c != null)
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -6982,10 +7001,11 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
     async Task SaveLev()
     {
         if (_levPos == null) return;
+        if (_demoMode) { _levErr = "Leverage of an open Demo position cannot change. It applies to new orders."; return; }
         _levSaving = true; _levErr = ""; StateHasChanged();
         try
         {
-            var c = Factory.TryCreateRestClient();
+            var c = Gate.Client(_demoMode);
             if (c == null) { _levErr = "No API credentials"; return; }
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             var r = await c.UsdFuturesApi.Account.ChangeInitialLeverageAsync(_levPos.Symbol, _levVal, ct: cts.Token);
@@ -7155,7 +7175,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
         if (_activeSignal == null || entryPrice <= 0) return;
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(_demoMode);
             if (client == null) return;
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(6));
 
@@ -7271,7 +7291,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
         if (_symTickSize > 0 && _symStep > 0 && _activeSym == symbol) return;
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Factory.CreateRestClient();
             if (client == null) return;
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(6));
             var ei = await client.UsdFuturesApi.ExchangeData.GetExchangeInfoAsync(cts.Token);
@@ -7288,7 +7308,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
     {
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Factory.CreateRestClient();
             if (client == null) return;
 
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
@@ -7388,7 +7408,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
         _positionsLoading = true;
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(_demoMode);
             if (client == null) { _lastPositionsFetchOk = false; return; }
 
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
@@ -7700,12 +7720,17 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
             return;
         }
 
+        if (_orderLoading || !await OkLive($"Close {pos.Side} {Coin(pos.Symbol)}?", "Close at market", false,
+                ("Quantity", $"{pos.Qty} {Coin(pos.Symbol)}"), ("Mark price", FmtP(pos.MarkPrice)),
+                ("Unrealised PnL", $"{pos.Pnl:+0.00;-0.00} USDT"))) return;
+
         _orderLoading = true;
+        _orderError = string.Empty;
         StateHasChanged();
         try
         {
-            var client = Factory.TryCreateRestClient();
-            if (client == null) return;
+            var client = Gate.Client(_demoMode);
+            if (client == null) { _orderError = "No connection to the exchange account"; return; }
 
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             bool isLong = pos.Side == "LONG";
@@ -7719,7 +7744,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
             }
             catch { }
 
-            await client.UsdFuturesApi.Trading.PlaceOrderAsync(
+            var r = await client.UsdFuturesApi.Trading.PlaceOrderAsync(
                 symbol: pos.Symbol,
                 side: isLong ? OrderSide.Sell : OrderSide.Buy,
                 type: FuturesOrderType.Market,
@@ -7727,6 +7752,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
                 reduceOnly: isHedge ? null : true,
                 positionSide: isHedge ? posSide : null,
                 ct: cts.Token);
+            if (!r.Success) { _orderError = $"{Coin(pos.Symbol)} not closed: {r.Error?.Message}"; return; }
 
             if (PosIdentityEquals(_selectedPosition, pos)) _selectedPosition = null;
             OpenShareCard(pos.Symbol, pos.Side, pos.Leverage, pos.Roi * 100m, pos.Pnl, pos.EntryPrice, pos.MarkPrice, isOpen: false);
@@ -7734,8 +7760,8 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
             // view can still show the position for a few hundred ms.
             await RefreshPositionsUntilChangedAsync();
         }
-        catch { }
-        finally { _orderLoading = false; }
+        catch (Exception ex) { _orderError = $"{Coin(pos.Symbol)}: {ex.Message}. Check the position on Binance."; }
+        finally { _orderLoading = false; StateHasChanged(); }
     }
 
     void OpenPartialClose(ActivePositionInfo pos)
@@ -7757,6 +7783,18 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
         _partialCloseOpenKey = "";
     }
 
+    LiveConfirm? _confirm;
+
+    /// <summary>Asks before a real order. Demo passes straight through; LIVE without an answer means no.</summary>
+    async Task<bool> OkLive(string title, string yes, bool buy, params (string, string)[] lines)
+    {
+        if (_demoMode) return true;
+        if (!Gate.IsLive) { _orderError = "Switch to LIVE to act on the real account"; StateHasChanged(); return false; }
+        return _confirm != null && await _confirm.AskAsync(title, yes, buy, lines);
+    }
+
+    static string Coin(string symbol) => symbol.Replace("USDT", "");
+
     async Task ClosePositionRowPartial(ActivePositionInfo pos, int pct)
     {
         if (_demoMode)
@@ -7767,12 +7805,16 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
             return;
         }
 
+        if (_orderLoading || !await OkLive($"Close {pct}% of {pos.Side} {Coin(pos.Symbol)}?", $"Close {pct}%", false,
+                ("Quantity", $"about {pos.Qty * pct / 100m:0.########} of {pos.Qty}"), ("Mark price", FmtP(pos.MarkPrice)))) return;
+
         _orderLoading = true;
+        _orderError = string.Empty;
         StateHasChanged();
         try
         {
-            var client = Factory.TryCreateRestClient();
-            if (client == null) return;
+            var client = Gate.Client(_demoMode);
+            if (client == null) { _orderError = "No connection to the exchange account"; return; }
 
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             bool isLong = pos.Side == "LONG";
@@ -7792,7 +7834,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
             catch { }
 
             decimal partialQty = Math.Floor(pos.Qty * (pct / 100m) / step) * step;
-            if (partialQty <= 0) return;
+            if (partialQty <= 0) { _orderError = "That share is below the smallest order size"; return; }
 
             bool isHedge = false;
             try
@@ -7802,7 +7844,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
             }
             catch { }
 
-            await client.UsdFuturesApi.Trading.PlaceOrderAsync(
+            var r = await client.UsdFuturesApi.Trading.PlaceOrderAsync(
                 symbol: pos.Symbol,
                 side: isLong ? OrderSide.Sell : OrderSide.Buy,
                 type: FuturesOrderType.Market,
@@ -7810,11 +7852,12 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
                 reduceOnly: isHedge ? null : true,
                 positionSide: isHedge ? posSide : null,
                 ct: cts.Token);
+            if (!r.Success) { _orderError = $"{Coin(pos.Symbol)} not closed: {r.Error?.Message}"; return; }
 
             OpenShareCard(pos.Symbol, pos.Side, pos.Leverage, pos.Roi * 100m, pos.Pnl, pos.EntryPrice, pos.MarkPrice, isOpen: false);
             await RefreshPositionsUntilChangedAsync();
         }
-        catch { }
+        catch (Exception ex) { _orderError = $"{Coin(pos.Symbol)}: {ex.Message}. Check the position on Binance."; }
         finally { _orderLoading = false; StateHasChanged(); }
     }
 
@@ -7822,7 +7865,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
     {
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(_demoMode);
             if (client == null) return;
 
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
@@ -7915,7 +7958,9 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
 
     async Task CloseCurrentPosition()
     {
-        if (_currentPosition == null) return;
+        if (_currentPosition == null || _orderLoading) return;
+        if (!await OkLive($"Close {_currentPosition.Side} {Coin(_currentPosition.Symbol)}?", "Close at market", false,
+                ("Quantity", $"{_currentPosition.Qty} {Coin(_currentPosition.Symbol)}")) || _currentPosition == null) return;
 
         _orderLoading = true;
         _orderError   = string.Empty;
@@ -7924,7 +7969,7 @@ html,body{background:var(--bg)!important;color:var(--txt2);-webkit-font-smoothin
 
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(_demoMode);
             if (client == null) { _orderError = "No API credentials configured"; return; }
 
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -8468,7 +8513,7 @@ sealed class RealTradeRow
         StateHasChanged();
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(_demoMode);
             if (client == null) return;
 
             var journalSyms = Enumerable.Empty<string>();
@@ -8588,6 +8633,7 @@ sealed class RealTradeRow
         var result = new List<OpenOrderRow>();
         try
         {
+            if (_demoMode || !Gate.IsLive) return result;
             var opt = BinanceOpts.CurrentValue;
             if (string.IsNullOrWhiteSpace(opt.ApiKey) || string.IsNullOrWhiteSpace(opt.SecretKey))
             {
@@ -8710,7 +8756,7 @@ sealed class RealTradeRow
         try
         {
             var regularOrders = new List<OpenOrderRow>();
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(_demoMode);
             if (client != null)
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -8813,7 +8859,7 @@ sealed class RealTradeRow
                 }
                 else
                 {
-                    var client = Factory.TryCreateRestClient();
+                    var client = Gate.Client(_demoMode);
                     if (client == null) continue;
                     using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
                     await client.UsdFuturesApi.Trading.CancelOrderAsync(o.Symbol, o.OrderId, ct: cts.Token);
@@ -8829,12 +8875,14 @@ sealed class RealTradeRow
     // execute a Market order for the same qty/side.
     async Task FillOrderAtMarketAsync(OpenOrderRow row)
     {
-        if (_orderLoading) return;
+        if (_orderLoading || !await OkLive($"Fill this {Coin(row.Symbol)} order now?", "Fill at market", row.Side == "BUY",
+                ("Order", $"{row.Side} {row.Type}"), ("Quantity", $"{row.Qty - row.Filled} {Coin(row.Symbol)}"))) return;
+        if (_demoMode) return; // demo orders are not in this list
         _cancellingOrderId = row.OrderId;
         _orderError = string.Empty;
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(_demoMode);
             if (client == null) { _orderError = "No Binance connection"; return; }
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
 
@@ -8894,12 +8942,14 @@ sealed class RealTradeRow
         if (_editPrice <= 0 || _editQty <= 0)
         { _editError = "Price and Qty must be > 0"; return; }
 
+        if (!await OkLive($"Replace this {Coin(row.Symbol)} order?", "Replace order", row.Side == "BUY",
+                ("Order", $"{row.Side} {row.Type}"), ("New price", FmtP(_editPrice)), ("New quantity", $"{_editQty}"))) return;
         _editSaving = true; _editError = string.Empty;
         StateHasChanged();
 
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(_demoMode);
             if (client == null) { _editError = "No connection"; return; }
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
 
@@ -8959,6 +9009,13 @@ sealed class RealTradeRow
         finally { _editSaving = false; StateHasChanged(); }
     }
 
+    async Task CancelOpenOrderAskedAsync(OpenOrderRow row)
+    {
+        if (await OkLive($"Cancel this {Coin(row.Symbol)} order?", "Cancel order", false,
+                ("Order", $"{row.Side} {row.Type}"), ("Price", FmtP(row.Price)), ("Quantity", $"{row.Qty}")))
+            await CancelOpenOrderAsync(row);
+    }
+
     async Task CancelOpenOrderAsync(OpenOrderRow row)
     {
         _cancellingOrderId = row.OrderId;
@@ -8971,7 +9028,7 @@ sealed class RealTradeRow
             }
             else
             {
-                var client = Factory.TryCreateRestClient();
+                var client = Gate.Client(_demoMode);
                 if (client == null) return;
 
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
@@ -8993,6 +9050,7 @@ sealed class RealTradeRow
     // pattern as everywhere else here, reused once more.
     async Task CancelAlgoOrderRawAsync(string symbol, long algoId)
     {
+        if (_demoMode || !Gate.IsLive) return;
         var opt = BinanceOpts.CurrentValue;
         if (string.IsNullOrWhiteSpace(opt.ApiKey) || string.IsNullOrWhiteSpace(opt.SecretKey)) return;
 
@@ -9165,14 +9223,39 @@ sealed class RealTradeRow
         if (_tpSlOpenKey == key) { _tpSlOpenKey = ""; return; }
         _tpSlOpenKey = key;
         _orderError = "";
-        var posOrders = _openOrders.Where(o => o.Symbol == pos.Symbol).ToList();
+        if (_demoMode)
+        {
+            var d = _demoSnapshot.Positions.FirstOrDefault(p => p.Id == pos.Id);
+            _tpSlFormSl = d?.StopLoss ?? 0m;
+            _tpSlFormTp = d?.TakeProfits?.FirstOrDefault()?.Price ?? 0m;
+            return;
+        }
+        var posOrders = _openOrders.Where(o => o.Symbol == pos.Symbol && (string.IsNullOrEmpty(o.PositionSide) || o.PositionSide == "BOTH" || o.PositionSide == pos.Side)).ToList();
         _tpSlFormSl = posOrders.FirstOrDefault(o => o.Type.Contains("STOP"))?.Price ?? 0m;
         _tpSlFormTp = posOrders.FirstOrDefault(o => o.Type.Contains("TAKE_PROFIT"))?.Price ?? 0m;
     }
 
     async Task ConfirmTpSlForm(ActivePositionInfo pos)
     {
-        var client = Factory.TryCreateRestClient();
+        if (_demoMode)
+        {
+            _orderError = "";
+            bool isL = pos.Side == "LONG";
+            decimal mark = DemoAccount.GetLastPrice(pos.Symbol) is > 0 and var lp ? lp : pos.MarkPrice;
+            if (_tpSlFormSl > 0 && (isL ? _tpSlFormSl >= mark : _tpSlFormSl <= mark)) { _orderError = "Stop loss must be on the losing side of the price"; return; }
+            if (_tpSlFormTp > 0 && (isL ? _tpSlFormTp <= mark : _tpSlFormTp >= mark)) { _orderError = "Take profit must be on the winning side of the price"; return; }
+            if (_tpSlFormSl > 0) DemoAccount.UpdatePositionProtectiveLevel(pos.Id, true, _tpSlFormSl, null);
+            if (_tpSlFormTp > 0) DemoAccount.UpdatePositionProtectiveLevel(pos.Id, false, _tpSlFormTp, 0); // replaces the first level, or adds one when there is none
+            _tpSlOpenKey = "";
+            RefreshDemoSnapshot();
+            await RefreshPositionLines();
+            StateHasChanged();
+            return;
+        }
+        if (!await OkLive($"Set protection for {pos.Side} {Coin(pos.Symbol)}?", "Set TP / SL", true,
+                ("Stop loss", _tpSlFormSl > 0 ? FmtP(_tpSlFormSl) : "unchanged"),
+                ("Take profit", _tpSlFormTp > 0 ? FmtP(_tpSlFormTp) : "unchanged"))) return;
+        var client = Gate.Client(_demoMode);
         if (client == null) { _orderError = "No Binance client"; return; }
         _orderLoading = true; _orderError = "";
         StateHasChanged();
@@ -9183,14 +9266,11 @@ sealed class RealTradeRow
             var closeSide = isLong ? OrderSide.Sell : OrderSide.Buy;
             var posSide = isLong ? PositionSide.Long : PositionSide.Short;
             await LoadSymbolPrecisionAsync(pos.Symbol);
-            var posOrders = _openOrders.Where(o => o.Symbol == pos.Symbol).ToList();
+            var posOrders = _openOrders.Where(o => o.Symbol == pos.Symbol && (string.IsNullOrEmpty(o.PositionSide) || o.PositionSide == "BOTH" || o.PositionSide == pos.Side)).ToList();
 
             if (_tpSlFormSl > 0)
             {
                 var oldSl = posOrders.FirstOrDefault(o => o.Type.Contains("STOP"));
-                if (oldSl != null)
-                    try { if (oldSl.IsAlgo) await CancelAlgoOrderRawAsync(pos.Symbol, oldSl.OrderId);
-                          else await client.UsdFuturesApi.Trading.CancelOrderAsync(pos.Symbol, oldSl.OrderId, ct: cts.Token); } catch { }
                 decimal slP = RoundPrice(_tpSlFormSl);
                 var slR = await client.UsdFuturesApi.Trading.PlaceConditionalOrderAsync(
                     pos.Symbol, closeSide, ConditionalOrderType.StopMarket,
@@ -9198,14 +9278,14 @@ sealed class RealTradeRow
                     clientOrderId: $"MANUAL_SL_{pos.Symbol}_{DateTime.UtcNow:HHmmss}",
                     priceProtect: true, ct: cts.Token);
                 if (!slR.Success) _orderError = $"SL: {slR.Error?.Message}";
+                else if (oldSl != null)
+                    try { if (oldSl.IsAlgo) await CancelAlgoOrderRawAsync(pos.Symbol, oldSl.OrderId);
+                          else await client.UsdFuturesApi.Trading.CancelOrderAsync(pos.Symbol, oldSl.OrderId, ct: cts.Token); } catch { }
             }
 
             if (_tpSlFormTp > 0 && string.IsNullOrEmpty(_orderError))
             {
                 var oldTp = posOrders.FirstOrDefault(o => o.Type.Contains("TAKE_PROFIT"));
-                if (oldTp != null)
-                    try { if (oldTp.IsAlgo) await CancelAlgoOrderRawAsync(pos.Symbol, oldTp.OrderId);
-                          else await client.UsdFuturesApi.Trading.CancelOrderAsync(pos.Symbol, oldTp.OrderId, ct: cts.Token); } catch { }
                 decimal tpP = RoundPrice(_tpSlFormTp);
                 var tpR = await client.UsdFuturesApi.Trading.PlaceConditionalOrderAsync(
                     pos.Symbol, closeSide, ConditionalOrderType.TakeProfitMarket,
@@ -9213,6 +9293,9 @@ sealed class RealTradeRow
                     clientOrderId: $"MANUAL_TP_{pos.Symbol}_{DateTime.UtcNow:HHmmss}",
                     priceProtect: true, ct: cts.Token);
                 if (!tpR.Success) _orderError = $"TP: {tpR.Error?.Message}";
+                else if (oldTp != null)
+                    try { if (oldTp.IsAlgo) await CancelAlgoOrderRawAsync(pos.Symbol, oldTp.OrderId);
+                          else await client.UsdFuturesApi.Trading.CancelOrderAsync(pos.Symbol, oldTp.OrderId, ct: cts.Token); } catch { }
             }
 
             if (string.IsNullOrEmpty(_orderError))
@@ -9295,7 +9378,7 @@ sealed class RealTradeRow
         {
             try
             {
-                var client = Factory.TryCreateRestClient();
+                var client = Gate.Client(_demoMode);
                 if (client == null) return;
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
 
@@ -9342,12 +9425,36 @@ sealed class RealTradeRow
     // Requires Binance Futures Hedge Mode (position mode = dual-side).
     async Task PlaceHedgeOrder(ActivePositionInfo pos)
     {
+        if (_orderLoading) return;
+        bool hedgeBuy = pos.Side != "LONG";
+        if (_demoMode)
+        {
+            _orderError = _orderSuccess = "";
+            if (_orderQty <= 0) { _orderError = "Enter quantity"; return; }
+            string hs = hedgeBuy ? "LONG" : "SHORT";
+            decimal px = DemoAccount.GetLastPrice(pos.Symbol);
+            if (px <= 0) px = pos.MarkPrice;
+            var (ok, error) = _addToPosType == "Market"
+                ? DemoAccount.OpenMarketPosition(pos.Symbol, hs, _orderQty, _orderLeverage, px, null, null)
+                : _addToPosPrice <= 0 ? (false, "Enter limit price")
+                : DemoAccount.PlacePendingOrder(pos.Symbol, hs, DemoOrderType.Limit, _addToPosPrice, _orderQty, _orderLeverage, null, null);
+            if (!ok) { _orderError = error; return; }
+            _orderSuccess = $"[DEMO] Hedge {hs} {_orderQty} {Coin(pos.Symbol)}";
+            _addToPositionOpen = false;
+            RefreshDemoSnapshot();
+            StateHasChanged();
+            return;
+        }
+        if (_orderQty <= 0) { _orderError = "Enter quantity"; return; }
+        if (!await OkLive($"Hedge {pos.Side} {Coin(pos.Symbol)} with a {(hedgeBuy ? "LONG" : "SHORT")}?", "Open hedge", hedgeBuy,
+                ("Type", _addToPosType), ("Quantity", $"{_orderQty} {Coin(pos.Symbol)}"),
+                ("Price", _addToPosType == "Market" ? "market" : FmtP(_addToPosPrice)))) return;
         _orderLoading = true;
         _orderError = _orderSuccess = string.Empty;
         await InvokeAsync(StateHasChanged);
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(_demoMode);
             if (client == null) { _orderError = "Client unavailable"; return; }
 
             // Flip the side: LONG pos → open SHORT hedge, SHORT pos → open LONG hedge
@@ -9452,11 +9559,15 @@ sealed class RealTradeRow
             return;
         }
 
+        if (_orderLoading || !await OkLive($"Add to {pos.Side} {Coin(pos.Symbol)}?", "Add to position", pos.Side == "LONG",
+                ("Type", _addToPosType), ("Quantity", $"{_orderQty} {Coin(pos.Symbol)}"),
+                ("Price", _addToPosType == "Market" ? "market" : FmtP(_addToPosPrice)), ("Leverage", $"{_orderLeverage}x"))) return;
+
         _orderLoading = true;
         StateHasChanged();
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(_demoMode);
             if (client == null) { _orderError = "No API credentials configured"; return; }
 
             bool isLong = pos.Side == "LONG";
@@ -9473,13 +9584,14 @@ sealed class RealTradeRow
 
             if (_addToPosType == "Market")
             {
-                await client.UsdFuturesApi.Trading.PlaceOrderAsync(
+                var r = await client.UsdFuturesApi.Trading.PlaceOrderAsync(
                     symbol: pos.Symbol,
                     side: isLong ? OrderSide.Buy : OrderSide.Sell,
                     type: FuturesOrderType.Market,
                     quantity: qty,
                     positionSide: isHedge ? (isLong ? PositionSide.Long : PositionSide.Short) : null,
                     ct: cts.Token);
+                if (!r.Success) { _orderError = $"Not added: {r.Error?.Message}"; return; }
 
                 _orderSuccess = $"Added {qty} {pos.Symbol.Replace("USDT","")} to {pos.Side}";
             }
@@ -9491,7 +9603,7 @@ sealed class RealTradeRow
                 // instead of an immediate Market fill.
                 decimal limitPrice = _symTickSize > 0 ? RoundPrice(_addToPosPrice) : _addToPosPrice;
 
-                await client.UsdFuturesApi.Trading.PlaceOrderAsync(
+                var r = await client.UsdFuturesApi.Trading.PlaceOrderAsync(
                     symbol: pos.Symbol,
                     side: isLong ? OrderSide.Buy : OrderSide.Sell,
                     type: FuturesOrderType.Limit,
@@ -9500,6 +9612,7 @@ sealed class RealTradeRow
                     timeInForce: TimeInForce.GoodTillCanceled,
                     positionSide: isHedge ? (isLong ? PositionSide.Long : PositionSide.Short) : null,
                     ct: cts.Token);
+                if (!r.Success) { _orderError = $"Not placed: {r.Error?.Message}"; return; }
 
                 _orderSuccess = $"Limit order placed: add {qty} {pos.Symbol.Replace("USDT","")} to {pos.Side} @ {FmtP(limitPrice)}";
             }
@@ -9554,7 +9667,7 @@ sealed class RealTradeRow
             {
                 decimal trigger = _orderPrice;
                 if (trigger <= 0) { _orderError = "Enter a trigger price"; return; }
-                var type = _orderType == "Stop" ? DemoOrderType.StopMarket : DemoOrderType.Limit;
+                var type = _orderType.StartsWith("Stop") ? DemoOrderType.StopMarket : DemoOrderType.Limit;
 
                 var (ok, error) = DemoAccount.PlacePendingOrder(
                     _activeSignal.Symbol, side, type, trigger, _orderQty, _orderLeverage, slPrice, tpLevels);
@@ -9617,11 +9730,22 @@ sealed class RealTradeRow
             return;
         }
 
+        if (_orderLoading) return;
+        bool buying = _activeSignal.Side?.ToUpper() is "BUY" or "LONG";
+        var asked = (_activeSignal.Symbol, buying, _orderType, _orderQty, _orderPrice, _orderLeverage, _manualSlPrice);
+        if (!await OkLive($"{(buying ? "Buy" : "Sell")} {Coin(_activeSignal.Symbol)}?", buying ? "Place buy order" : "Place sell order", buying,
+                ("Type", _orderType), ("Quantity", $"{_orderQty} {Coin(_activeSignal.Symbol)}"),
+                ("Price", _orderType == "Market" ? $"market, about {FmtP(checkPrice)}" : FmtP(_orderPrice)),
+                ("Value", $"{checkNotional:N2} USDT at {_orderLeverage}x"),
+                ("Stop loss", hasSl ? FmtP(_manualSlPrice) : "none"))) return;
+        if (_activeSignal == null || asked != (_activeSignal.Symbol, _activeSignal.Side?.ToUpper() is "BUY" or "LONG", _orderType, _orderQty, _orderPrice, _orderLeverage, _manualSlPrice))
+        { _orderError = "The order changed while you were confirming. Check it and place it again."; StateHasChanged(); return; }
+
         _orderLoading = true;
         StateHasChanged();
         try
         {
-            var client = Factory.TryCreateRestClient();
+            var client = Gate.Client(_demoMode);
             if (client == null) { _orderError = "No API credentials configured"; return; }
 
             bool isBuy  = _activeSignal.Side?.ToUpper() == "BUY" ||

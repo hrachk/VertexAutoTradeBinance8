@@ -1,0 +1,13 @@
+.lc-back { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; padding: 16px; background: rgba(5, 7, 10, .72); }
+.lc { width: min(420px, 100%); background: var(--vx-panel, #13161b); border: 1px solid var(--vx-line-2, #2c333d); border-top: 3px solid var(--vx-ask, #f0465a); border-radius: 8px; padding: 18px 20px 20px; color: var(--vx-text, #e8ecf1); outline: none; font-variant-numeric: tabular-nums; }
+.lc-mode { margin: 0 0 4px; font-size: 12.5px; font-weight: 600; color: var(--vx-ask, #f0465a); }
+.lc h2 { font-size: 17px; font-weight: 700; margin: 0 0 14px; line-height: 1.35; }
+.lc dl { margin: 0 0 18px; }
+.lc dl div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-top: 1px solid var(--vx-line, #222831); font-size: 13.5px; }
+.lc dt { color: var(--vx-muted, #8c96a4); font-weight: 400; }
+.lc dd { margin: 0; font-weight: 600; text-align: right; }
+.lc-act { display: flex; gap: 10px; }
+.lc-act button { flex: 1; min-height: 40px; border-radius: 6px; font: inherit; font-weight: 650; cursor: pointer; border: 1px solid var(--vx-line-2, #2c333d); background: transparent; color: inherit; }
+.lc-act .lc-yes { background: var(--vx-ask, #f0465a); border-color: var(--vx-ask, #f0465a); color: #fff; }
+.lc-act .lc-buy { background: var(--vx-bid, #1fc47f); border-color: var(--vx-bid, #1fc47f); color: #04130c; }
+.lc-act button:focus-visible { outline: 2px solid var(--vx-ice, #4ea3ff); outline-offset: 2px; }

@@ -85,18 +85,7 @@ public sealed class BybitClientFactory
                     opts.Environment = Bybit.Net.BybitEnvironment.Testnet;
             });
             // Use Reflection to dynamically create credentials for maximum compatibility across versions
-            var credentialsType = AppDomain.CurrentDomain.GetAssemblies()
-                .SelectMany(s => s.GetTypes())
-                .FirstOrDefault(p => p.Name == "BybitApiCredentials" && typeof(ApiCredentials).IsAssignableFrom(p)) 
-                ?? AppDomain.CurrentDomain.GetAssemblies()
-                .SelectMany(s => s.GetTypes())
-                .FirstOrDefault(p => p.Name == "ApiCredentials" && p.Namespace == "CryptoExchange.Net.Authentication" && !p.IsAbstract);
-
-            if (credentialsType != null)
-            {
-                var credentials = Activator.CreateInstance(credentialsType, apiKey, apiSecret);
-                client.SetApiCredentials((ApiCredentials)credentials);
-            }
+            client.SetApiCredentials(new Bybit.Net.BybitCredentials(apiKey, apiSecret));
 
             _cachedRest = client;
             _cachedKeyFingerprint = fp;
