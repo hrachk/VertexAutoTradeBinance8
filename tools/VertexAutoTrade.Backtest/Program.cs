@@ -31,6 +31,28 @@ async Task<List<Binance.Net.Objects.Models.Futures.BinanceFuturesUsdtKline>> Kl(
         ? DatadbStore.Load(datadb, s, tf).Where(k => k.OpenTime >= from && k.OpenTime < toUtc).ToList()
         : await KlineStore.LoadAsync(s, tf, from, toUtc);
 
+// Liquidity breakout on 4h candles: --liquidity --archive <clone of github.com/finom/static-klines>, or --liquidity --datadb <path>
+if (args.Contains("--liquidity"))
+{
+    string archive = Arg("archive", "");
+    var o = new VertexAutoTrade.Core.Liquidity.LiquidityOptions { RiskPerTrade = decimal.Parse(Arg("risk", "0.01")) };
+    var all = new Dictionary<string, List<VertexAutoTrade.Core.Liquidity.Bar4>>();
+    foreach (var s in o.Symbols)
+    {
+        try
+        {
+            all[s] = archive.Length > 0
+                ? LiquidityReplay.LoadArchive(archive, s)
+                : (await Kl(s, "4h", DateTime.MinValue.AddYears(2000))).Select(k => new VertexAutoTrade.Core.Liquidity.Bar4(k.OpenTime, k.OpenPrice, k.HighPrice, k.LowPrice, k.ClosePrice)).ToList();
+        }
+        catch (Exception ex) { Console.WriteLine($"  skip {s}: {ex.Message}"); }
+    }
+    DateTime D(string v) => DateTime.SpecifyKind(DateTime.Parse(v), DateTimeKind.Utc);
+    Console.WriteLine(LiquidityReplay.Run(all, D(Arg("from", "2022-01-01")), D(Arg("to", "2100-01-01")), decimal.Parse(Arg("capital", "1000")), o,
+        Arg("csv", "") is { Length: > 0 } f ? f : null));
+    return;
+}
+
 // Trend portfolio on daily bars: --trend --archive <clone of github.com/finom/static-klines>, or --trend --datadb <path>
 if (args.Contains("--trend"))
 {

@@ -1,0 +1,292 @@
+@page "/liquidity"
+@using System.Globalization
+@using VertexAutoTrade.Core.Liquidity
+@using VertexAutoTradeBinance8.Web.Services
+@inject LiquidityService Liq
+@inject VertexAutoTradeBinance8.Web.Services.Auth.AuthSessionService Auth
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>Liquidity breakout — Vertex</PageTitle>
+
+<div class="lq">
+    <header class="lq-head">
+        <div>
+            <h1>Liquidity breakout</h1>
+            <p class="lq-lede">
+                The crowd's stops rest just beyond the 20-day high and low. A wick through that level is a stop hunt,
+                so the system waits. It enters only when a 4-hour candle closes beyond the level, cuts losers at a
+                fixed risk and lets winners run behind a trailing stop. Demo money only.
+            </p>
+        </div>
+        @if (_book != null)
+        {
+            <div class="lq-actions">
+                @if (_book.Halted)
+                {
+                    <button class="lq-btn lq-primary" @onclick="Liq.Resume">Resume</button>
+                }
+                else if (_confirm)
+                {
+                    <button class="lq-btn lq-danger" @onclick="Close">Close @(_book.Positions.Count == 1 ? "1 position" : $"{_book.Positions.Count} positions") and stop</button>
+                    <button class="lq-btn" @onclick="() => _confirm = false">Keep running</button>
+                }
+                else
+                {
+                    <button class="lq-btn lq-danger" @onclick="() => _confirm = true">Close all and stop</button>
+                }
+            </div>
+        }
+    </header>
+
+    @if (_problem != null)
+    {
+        <p class="lq-alert">Binance prices are not coming through. Stops missed meanwhile are settled from the candles once they return. The last error was: @_problem</p>
+    }
+
+    @if (_book == null || _book.Halted)
+    {
+        <section class="lq-start" aria-label="Start">
+            @if (_book != null)
+            {
+                <p class="lq-alert">@_book.Status. Resume continues with the same money; the form starts a new book and erases this history.</p>
+            }
+            <div class="lq-form">
+                <label>Demo capital, USDT<input type="number" min="500" step="100" @bind="_capital" /></label>
+                <label>
+                    Risk per trade
+                    <select @bind="_risk">
+                        <option value="0.01">1% of the balance</option>
+                        <option value="0.005">0.5% of the balance</option>
+                    </select>
+                </label>
+                <button class="lq-btn @(_book == null ? "lq-primary" : "")" @onclick="Start">@(_book == null ? "Start on Demo" : "Start a new book")</button>
+            </div>
+            @if (_error != null)
+            {
+                <p class="lq-alert">@_error</p>
+            }
+        </section>
+    }
+
+    @if (_book != null)
+    {
+        var eq = _book.Equity(_px);
+        var atStops = _book.AtStops(_px);
+        <dl class="lq-kpis">
+            <div><dt>Equity</dt><dd>@Usd(eq)</dd></div>
+            <div><dt>Result</dt><dd class="@Cls(eq - _book.Capital)">@Signed(eq - _book.Capital) <small>@Pct(eq / _book.Capital - 1m)</small></dd></div>
+            <div><dt>Open P&amp;L</dt><dd class="@Cls(_book.OpenPnl(_px))">@Signed(_book.OpenPnl(_px))</dd></div>
+            <div><dt>If every stop is hit now</dt><dd>@Signed(-atStops)</dd></div>
+            <div><dt>Next trade risks</dt><dd>@Usd(eq * _book.Options.RiskPerTrade)</dd></div>
+            <div><dt>Worst drawdown</dt><dd>@N(_book.MaxDrawdown * 100m, "0.0")% <small>stops at @N(_book.Options.KillDrawdown * 100m, "0")%</small></dd></div>
+        </dl>
+        <p class="lq-status">
+            @_book.Status.
+            @(_book.Regime > 0 ? "BTC is above its 100-day mean, so only longs are allowed." : _book.Regime < 0 ? "BTC is below its 100-day mean, so only shorts are allowed, at half risk." : "")
+            @if (!_book.Halted)
+            {
+                <span>&#32;Next decision in @NextClose().</span>
+            }
+        </p>
+
+        @if (_book.Reads.Count > 0)
+        {
+            <section aria-label="Liquidity map">
+                <div class="lq-legend" aria-hidden="true">
+                    <span><i class="pool"></i>Resting stops</span><span><i class="px"></i>Price</span><span><i class="en"></i>Entry</span><span><i class="st"></i>Our stop</span>
+                </div>
+                @foreach (var r in _book.Reads)
+                {
+                    var p = _book.Positions.FirstOrDefault(x => x.Symbol == r.Symbol);
+                    var px = _px.TryGetValue(r.Symbol, out var v) ? v : r.Close;
+                    <div class="lq-row">
+                        <div class="lq-coin">
+                            <b>@r.Symbol.Replace("USDT", "")</b>
+                            @if (p != null)
+                            {
+                                <span class="@(p.Side > 0 ? "g" : "l")">@(p.Side > 0 ? "Long" : "Short")</span>
+                            }
+                        </div>
+                        <div class="lq-lane" role="img" aria-label="@Describe(r, p, px)">
+                            <i class="pool lo" style="width:@At(r, p, px, r.PoolLow)"></i>
+                            <i class="pool hi" style="left:@At(r, p, px, r.PoolHigh)"></i>
+                            @if (p != null)
+                            {
+                                <i class="en" style="left:@At(r, p, px, p.Entry)"></i>
+                                <i class="st" style="left:@At(r, p, px, p.Stop)"></i>
+                            }
+                            <i class="px" style="left:@At(r, p, px, px)"></i>
+                        </div>
+                        <div class="lq-nums">
+                            <span>@Px(px)</span>
+                            <small>@Px(r.PoolLow) to @Px(r.PoolHigh)</small>
+                        </div>
+                        <div class="lq-say">
+                            @if (p != null)
+                            {
+                                var pnl = p.Qty * (px - p.Entry);
+                                <span class="@Cls(pnl)">@Signed(pnl), @(p.R(px) >= 0 ? "+" : "−")@N(Math.Abs(p.R(px)), "0.0")R</span>
+                                <small>Stop @Px(p.Stop)</small>
+                            }
+                            else
+                            {
+                                <span>@r.Verdict</span>
+                                <small>@Gap(r, px)</small>
+                            }
+                        </div>
+                    </div>
+                }
+            </section>
+        }
+
+        @if (_curve.Length > 0)
+        {
+            <figure class="lq-curve">
+                <svg viewBox="0 0 1000 150" preserveAspectRatio="none" role="img" aria-label="Equity after each 4-hour decision">
+                    <line x1="0" x2="1000" y1="@_baseY" y2="@_baseY" class="base" />
+                    <polyline points="@_curve" />
+                </svg>
+                <figcaption><span>@_book.Curve[0].Utc.ToString("d MMM", Inv)</span><span>Equity; the dashed line is the starting capital</span><span>@_book.Curve[^1].Utc.ToString("d MMM", Inv)</span></figcaption>
+            </figure>
+        }
+    }
+
+    <div class="lq-two">
+        <section>
+            <h2>What the market did</h2>
+            @if (_book is { Notes.Count: > 0 })
+            {
+                <ul class="lq-notes">
+                    @foreach (var n in _book.Notes.AsEnumerable().Reverse().Take(8))
+                    {
+                        <li><time>@n.Utc.ToString("d MMM HH:mm", Inv)</time><span><b>@n.Symbol.Replace("USDT", "")</b> @n.Text</span></li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="lq-sub">Stop hunts and confirmed breaks appear here, with what the system did about them.</p>
+            }
+        </section>
+        <section>
+            <h2>What to expect</h2>
+            <p class="lq-sub">The same code replayed on Binance prices at 1% risk, after fees, slippage and funding. A test on past prices, not a promise.</p>
+            <table class="lq-table">
+                <tbody>
+                    @foreach (var (y, r) in Past)
+                    {
+                        <tr><td class="sym">@y</td><td class="bar"><i style="width:@N(r / 71m * 100m, "0")%"></i></td><td class="n g">+@N(r, "0")%</td></tr>
+                    }
+                </tbody>
+            </table>
+            <p class="lq-sub lq-foot">
+                Six trades in ten lose, and the best ten trades since 2022 made most of the profit, so do not close winners by hand.
+                The deepest fall was 32%, and about one year in five loses money.
+            </p>
+        </section>
+    </div>
+
+    @if (_book is { Trades.Count: > 0 })
+    {
+        var wins = _book.Trades.Count(t => t.Pnl > 0);
+        <section class="lq-trades">
+            <h2>Closed trades</h2>
+            <p class="lq-sub">@_book.Trades.Count closed, @wins won. Average result @(_avgR >= 0 ? "+" : "−")@N(Math.Abs(_avgR), "0.00")R; the replay since 2022 averaged +0.49R.</p>
+            <div class="lq-scroll">
+                <table class="lq-table">
+                    <thead><tr><th>Closed, UTC</th><th>Coin</th><th>Side</th><th class="n">Entry</th><th class="n">Exit</th><th>Reason</th><th class="n">R</th><th class="n">Result</th></tr></thead>
+                    <tbody>
+                        @foreach (var t in _book.Trades.AsEnumerable().Reverse().Take(100))
+                        {
+                            <tr>
+                                <td>@t.ClosedUtc.ToString("d MMM HH:mm", Inv)</td><td class="sym">@t.Symbol.Replace("USDT", "")</td><td>@(t.Side > 0 ? "Long" : "Short")</td>
+                                <td class="n">@Px(t.Entry)</td><td class="n">@Px(t.Exit)</td><td>@t.Why</td>
+                                <td class="n">@(t.R >= 0 ? "+" : "−")@N(Math.Abs(t.R), "0.00")</td><td class="n @Cls(t.Pnl)">@Signed(t.Pnl)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+</div>
+
+@code {
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+    // Replayed with: --liquidity --archive ... --from 2022-01-01 (docs/LIQUIDITY_BREAKOUT.md). 2026 runs to 25 December.
+    private static readonly (int Year, decimal Pct)[] Past = { (2022, 6.9m), (2023, 70.8m), (2024, 50.4m), (2025, 1.6m), (2026, 38.7m) };
+
+    private LiquidityBook? _book;
+    private Dictionary<string, decimal> _px = new();
+    private string? _problem, _error;
+    private decimal _capital = 1000m, _avgR;
+    private string _risk = "0.01", _curve = "", _baseY = "0";
+    private bool _confirm;
+
+    protected override void OnInitialized()
+    {
+        if (!Auth.IsAuthenticated) { Nav.NavigateTo("/login", replace: true); return; }
+        Refresh();
+        Liq.Changed += OnChanged;
+    }
+
+    private void OnChanged() => _ = InvokeAsync(() => { Refresh(); StateHasChanged(); });
+
+    private void Refresh()
+    {
+        (_book, _px, _problem) = Liq.Snapshot();
+        _curve = "";
+        _avgR = _book is { Trades.Count: > 0 } ? _book.Trades.Average(t => t.R) : 0m;
+        if (_book is not { Curve.Count: > 1 }) return;
+        var pts = _book.Curve.Select(c => c.Equity).ToArray();
+        decimal lo = Math.Min(pts.Min(), _book.Capital), hi = Math.Max(pts.Max(), _book.Capital), span = Math.Max(hi - lo, _book.Capital * 0.01m);
+        string Y(decimal v) => N(140m - (v - lo) / span * 130m, "0.0");
+        _baseY = Y(_book.Capital);
+        _curve = string.Join(' ', pts.Select((v, i) => $"{(1000.0 * i / (pts.Length - 1)).ToString("0.0", Inv)},{Y(v)}"));
+    }
+
+    private void Start()
+    {
+        _error = null;
+        try { Liq.Start(_capital, decimal.Parse(_risk, Inv)); Refresh(); }
+        catch (InvalidOperationException ex) { _error = ex.Message; }
+    }
+
+    private void Close() { _confirm = false; Liq.CloseAll(); }
+
+    /// <summary>Horizontal position on a lane that always fits both pools, the price, the entry and the stop.</summary>
+    private static string At(CoinRead r, LiquidityPosition? p, decimal px, decimal v)
+    {
+        var all = p == null ? new[] { r.PoolLow, r.PoolHigh, px } : new[] { r.PoolLow, r.PoolHigh, px, p.Entry, p.Stop };
+        decimal lo = all.Min(), hi = all.Max(), pad = (hi - lo) * 0.08m;
+        return hi <= lo ? "50%" : N((v - lo + pad) / (hi - lo + 2 * pad) * 100m, "0.00") + "%";
+    }
+
+    private static string Describe(CoinRead r, LiquidityPosition? p, decimal px)
+        => $"{r.Symbol}: price {Px(px)}, stops rest below {Px(r.PoolLow)} and above {Px(r.PoolHigh)}" + (p == null ? "" : $", entry {Px(p.Entry)}, our stop {Px(p.Stop)}");
+
+    private static string Gap(CoinRead r, decimal px)
+    {
+        if (px <= 0 || px > r.PoolHigh || px < r.PoolLow) return "Price is beyond the level";
+        decimal up = (r.PoolHigh / px - 1m) * 100m, dn = (1m - r.PoolLow / px) * 100m;
+        return up < dn ? $"{N(up, "0.0")}% below the high" : $"{N(dn, "0.0")}% above the low";
+    }
+
+    private static string NextClose()
+    {
+        var now = DateTime.UtcNow;
+        var d = now.Date.AddHours((now.Hour / 4 + 1) * 4) - now;
+        return d.TotalHours >= 1 ? $"{(int)d.TotalHours} h {d.Minutes} min" : $"{Math.Max(1, d.Minutes)} min";
+    }
+
+    private static string N(decimal v, string f) => v.ToString(f, Inv);
+    private static string Usd(decimal v) => "$" + v.ToString("#,0.00", Inv);
+    private static string Signed(decimal v) => (v >= 0 ? "+" : "−") + Usd(Math.Abs(v));
+    private static string Pct(decimal v) => (v >= 0 ? "+" : "−") + N(Math.Abs(v) * 100m, "0.0") + "%";
+    private static string Cls(decimal v) => v > 0 ? "g" : v < 0 ? "l" : "";
+    private static string Px(decimal v) => v.ToString(v >= 100 ? "#,0.00" : v >= 1 ? "0.000" : "0.00000", Inv);
+
+    public void Dispose() => Liq.Changed -= OnChanged;
+}
