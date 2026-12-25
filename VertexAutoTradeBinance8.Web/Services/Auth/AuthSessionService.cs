@@ -143,7 +143,7 @@ public sealed class AuthSessionService : IAsyncDisposable
     // Call from OnAfterRenderAsync(firstRender=true) in MainLayout.
     public async Task InitializeAsync(IJSRuntime js)
     {
-        if (_initialized) return;
+        if (_initialized || CurrentClient != null) return;
         _initialized = true;
         _js = js;
 

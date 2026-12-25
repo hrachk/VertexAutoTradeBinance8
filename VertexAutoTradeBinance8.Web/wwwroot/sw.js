@@ -1,7 +1,7 @@
 /* Vertex AutoTrade — minimal PWA service worker (Blazor Server)
  * Caches static assets only. Live trading still needs network + SignalR.
  */
-const CACHE = 'vertex-static-v1';
+const CACHE = 'vertex-static-v2';
 const PRECACHE = [
   '/',
   '/favicon.png',
@@ -37,27 +37,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static: cache-first
-  if (url.pathname.startsWith('/css') ||
-      url.pathname.startsWith('/js') ||
-      url.pathname.startsWith('/lib') ||
-      url.pathname.startsWith('/images') ||
-      url.pathname.endsWith('.png') ||
-      url.pathname.endsWith('.webmanifest')) {
-    event.respondWith(
-      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+  // Network first: a new build must reach the browser at once. The cache only helps while offline.
+  if (url.origin !== location.origin) return;
+  event.respondWith(
+    fetch(req).then((res) => {
+      if (res.ok && /\.(css|js|png|svg|ico|woff2?|webmanifest)$/.test(url.pathname)) {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        return res;
-      }).catch(() => hit))
-    );
-    return;
-  }
-
-  // Navigation: network-first, fallback cache
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req).catch(() => caches.match('/') || caches.match(req))
-    );
-  }
+      }
+      return res;
+    }).catch(() => caches.match(req).then((hit) => hit || Response.error()))
+  );
 });

@@ -477,9 +477,9 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
             if (!container) return false;
 
             const colors = {
-                bg: '#07090d', text: '#8ea0b5', grid: '#1a2330',
-                up: '#3dd68c', down: '#ff5d73',
-                tpNeon: '#3dd68c', slNeon: '#ff5d73', trailNeon: '#7cc4ff',
+                bg: '#0f1216', text: '#8c96a4', grid: '#1b2027',
+                up: '#1fc47f', down: '#f0465a',
+                tpNeon: '#1fc47f', slNeon: '#f0465a', trailNeon: '#4ea3ff',
                 ema21: '#7cc4ff', ema55: '#c5d0dc',
                 rsi: '#7cc4ff', rsiOb: '#ff5d73', rsiOs: '#3dd68c',
             };
@@ -561,7 +561,7 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
             tooltip.style.border = '1px solid rgba(56,189,248,0.18)';
             tooltip.style.color = '#e2e8f0';
             tooltip.style.fontSize = '11px';
-            tooltip.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+            tooltip.style.fontFamily = 'Inter, "Segoe UI", sans-serif';
             tooltip.style.pointerEvents = 'none';
             tooltip.style.zIndex = '20';
             tooltip.style.whiteSpace = 'normal';
@@ -970,7 +970,7 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
 
                 if (session.previewLine) { try { candleSeries.removePriceLine(session.previewLine); } catch (err) {} }
                 session.previewLine = candleSeries.createPriceLine({
-                    price, color: isProfitSide ? '#00ff9c' : '#ff6b35', lineWidth: 2,
+                    price, color: isProfitSide ? '#1fc47f' : '#f0465a', lineWidth: 2,
                     lineStyle: LightweightCharts.LineStyle.Dashed,
                     axisLabelVisible: true,
                     title: `${isProfitSide ? 'TP' : 'SL'} ${fmt(price)}`,
@@ -1252,7 +1252,7 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
                     <div style="display:flex; align-items:center; justify-content:space-between; background:#0f1b30; border:1px solid #1e3050; border-radius:6px; padding:8px 12px;">
                         <div>
                             <div style="font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:#3d5878; margin-bottom:2px;">Limit Price</div>
-                            <div style="font-family:'JetBrains Mono',monospace; font-size:16px; font-weight:700; color:#e8f4ff;" id="__vx_limit_price_display">${fmt(price)}</div>
+                            <div style="font-family:Inter,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums; font-size:16px; font-weight:700; color:#e8f4ff;" id="__vx_limit_price_display">${fmt(price)}</div>
                         </div>
                         <div style="font-size:11px; color:#3d5878; text-align:right;">
                             <div>Right-click</div>
@@ -1269,7 +1269,7 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
                             <input id="__vx_limit_qty" type="number" min="0" step="any" placeholder="auto"
                                 style="width:100%; height:32px; background:#0f1b30; border:1px solid #1e3050; border-radius:6px;
                                        color:#e8f4ff; font-size:12px; font-weight:700; padding:0 10px; outline:none;
-                                       font-family:'JetBrains Mono',monospace;"/>
+                                       font-family:Inter,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;"/>
                         </div>
                     </div>
 
@@ -1594,9 +1594,9 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
                 if (!s.entryBtnTp) {
                     s.entryBtnTp = document.createElement('button');
                     s.entryBtnTp.className = 'mk-neon-btn mk-neon-btn-tp';
-                    s.entryBtnTp.innerHTML = '<span class="mk-neon-ico">◎</span><span>TP</span>';
+                    s.entryBtnTp.innerHTML = '<span>+ Target</span>';
                     s.entryBtnTp.title = 'Add / update Take Profit';
-                    s.entryBtnTp.style.cssText = 'position:absolute;z-index:12;display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.4px;cursor:pointer;font-family:JetBrains Mono,ui-monospace,monospace;color:#00ff9c;background:rgba(5,12,10,.92);border:1px solid #00ff9c;box-shadow:0 0 12px rgba(0,255,156,.35);backdrop-filter:blur(6px);transform:none;';
+                    s.entryBtnTp.style.cssText = 'position:absolute;z-index:12;display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.4px;cursor:pointer;font-family:Inter,Segoe UI,sans-serif;font-variant-numeric:tabular-nums;color:#1fc47f;background:rgba(5,12,10,.92);border:1px solid #1fc47f;box-shadow:0 0 12px transparent;backdrop-filter:blur(6px);transform:none;';
                     s.entryBtnTp.onclick = () => this.promptAddTp(containerId);
                     s.entryBtnTp.addEventListener('mousedown', (ev) => ev.stopPropagation());
                     container.appendChild(s.entryBtnTp);
@@ -1604,9 +1604,9 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
                 if (!s.entryBtnSl) {
                     s.entryBtnSl = document.createElement('button');
                     s.entryBtnSl.className = 'mk-neon-btn mk-neon-btn-sl';
-                    s.entryBtnSl.innerHTML = '<span class="mk-neon-ico">◎</span><span>SL</span>';
+                    s.entryBtnSl.innerHTML = '<span>+ Stop</span>';
                     s.entryBtnSl.title = 'Add / update Stop Loss';
-                    s.entryBtnSl.style.cssText = 'position:absolute;z-index:12;display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.4px;cursor:pointer;font-family:JetBrains Mono,ui-monospace,monospace;color:#ff6b35;background:rgba(12,8,5,.92);border:1px solid #ff6b35;box-shadow:0 0 12px rgba(255,107,53,.35);backdrop-filter:blur(6px);transform:none;';
+                    s.entryBtnSl.style.cssText = 'position:absolute;z-index:12;display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.4px;cursor:pointer;font-family:Inter,Segoe UI,sans-serif;font-variant-numeric:tabular-nums;color:#f0465a;background:rgba(12,8,5,.92);border:1px solid #f0465a;box-shadow:0 0 12px transparent;backdrop-filter:blur(6px);transform:none;';
                     s.entryBtnSl.onclick = () => this.promptAddSl(containerId);
                     s.entryBtnSl.addEventListener('mousedown', (ev) => ev.stopPropagation());
                     container.appendChild(s.entryBtnSl);
@@ -1741,7 +1741,7 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
                                         letter-spacing:.6px; color:#3d5878; margin-bottom:2px;">
                                 Price
                             </div>
-                            <div style="font-family:'JetBrains Mono',monospace; font-size:16px;
+                            <div style="font-family:Inter,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums; font-size:16px;
                                         font-weight:700; color:${color};">
                                 ${fmt(price)}
                             </div>
@@ -1751,7 +1751,7 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
                                         letter-spacing:.6px; color:#3d5878; margin-bottom:2px;">
                                 Expected ${isTpSide ? 'Profit' : 'Loss'}
                             </div>
-                            <div style="font-family:'JetBrains Mono',monospace; font-size:11px;
+                            <div style="font-family:Inter,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums; font-size:11px;
                                         font-weight:700; color:${color}; white-space:nowrap;">
                                 ${pnlStr}
                             </div>
@@ -1784,7 +1784,7 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
                                 border:1px solid #1e3050; border-radius:6px;
                                 color:#e8f4ff; font-size:13px; font-weight:700;
                                 padding:0 28px 0 10px; outline:none;
-                                font-family:'JetBrains Mono',monospace;
+                                font-family:Inter,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;
                             "/>
                             <span style="
                                 position:absolute; right:10px; top:50%;
@@ -1804,7 +1804,7 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
                 <!-- SL: just confirm -->
                 <div style="padding:10px 14px 12px;">
                     <div style="font-size:11px; color:#6e90b2; margin-bottom:10px; line-height:1.5;">
-                        Place Stop Loss at <span style="color:#ef4444; font-weight:700; font-family:'JetBrains Mono',monospace;">${fmt(price)}</span>
+                        Place Stop Loss at <span style="color:#ef4444; font-weight:700; font-family:Inter,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;">${fmt(price)}</span>
                         <br>This will close the full position when triggered.
                     </div>
                     <div style="display:flex; gap:8px;">
@@ -1922,7 +1922,7 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
                 kind: 'tp',
                 title: 'Update Position Targets',
                 subtitle: 'Take Profit',
-                accent: '#00ff9c',
+                accent: '#1fc47f',
                 defaultPrice: ref > 0 ? ref : '',
                 showPct: true,
                 onConfirm: (price, pct) => {
@@ -1940,7 +1940,7 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
                 kind: 'sl',
                 title: 'Update Position Targets',
                 subtitle: 'Stop Loss',
-                accent: '#ff6b35',
+                accent: '#f0465a',
                 defaultPrice: ref > 0 ? ref : '',
                 showPct: false,
                 onConfirm: (price) => {
@@ -1952,7 +1952,7 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
 
         _showTargetModal(opts) {
             this._removeTargetModal();
-            const accent = opts.accent || '#00ff9c';
+            const accent = opts.accent || '#1fc47f';
             const overlay = document.createElement('div');
             overlay.id = '__vx_target_modal';
             overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);';
@@ -2043,11 +2043,11 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
             if (sl > 0) {
                 s.slPrice = sl;
                 s.slLine = s.candleSeries.createPriceLine({
-                    price: sl, color: '#ff6b35', lineWidth: 2,
+                    price: sl, color: '#f0465a', lineWidth: 2,
                     lineStyle: LightweightCharts.LineStyle.Dashed,
                     axisLabelVisible: true, title: 'STOP-LOSS',
                 });
-                s.slPill = this.makeLevelPill(containerId, '#ff6b35', '◎ STOP-LOSS', 'sl', null);
+                s.slPill = this.makeLevelPill(containerId, '#f0465a', '◎ STOP-LOSS', 'sl', null);
             }
 
             const tpList = Array.isArray(tps) ? tps : (tps > 0 ? [tps] : []);
@@ -2056,12 +2056,12 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
             tpList.forEach((tpPrice, i) => {
                 if (!tpPrice || tpPrice <= 0) return;
                 const line = s.candleSeries.createPriceLine({
-                    price: tpPrice, color: '#00ff9c', lineWidth: 2,
+                    price: tpPrice, color: '#1fc47f', lineWidth: 2,
                     lineStyle: LightweightCharts.LineStyle.Solid,
                     axisLabelVisible: true, title: (tpList.length > 1 ? `TAKE-PROFIT ${i + 1}` : 'TAKE-PROFIT'),
                 });
                 const label = tpList.length > 1 ? `◎ TP${i + 1}` : '◎ TAKE-PROFIT';
-                const pill = this.makeLevelPill(containerId, '#00ff9c', label, 'tp', i);
+                const pill = this.makeLevelPill(containerId, '#1fc47f', label, 'tp', i);
                 s.tpLines.push({ line, index: i, price: tpPrice, pill });
                 s.tpPills.push(pill);
             });
@@ -2122,13 +2122,12 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
             pill.style.padding = '2px 6px';
             pill.style.height = '18px';
             pill.style.borderRadius = '3px';
-            pill.style.fontFamily = 'monospace';
+            pill.style.fontFamily = 'Inter, "Segoe UI", sans-serif'; pill.style.fontVariantNumeric = 'tabular-nums';
             pill.style.fontSize = '10.5px';
             pill.style.fontWeight = '700';
             pill.style.color = color;
             pill.style.background = 'rgba(5,10,16,0.92)';
             pill.style.border = '1px solid ' + color;
-            pill.style.boxShadow = '0 0 12px ' + color + '55, 0 0 2px ' + color;
             pill.style.backdropFilter = 'blur(6px)';
             pill.style.letterSpacing = '0.4px';
             pill.style.transform = 'translateY(-50%)';
@@ -2376,7 +2375,7 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
                         background:${color}18; border:1px solid ${color}44;
                         border-right:none; pointer-events:none;
                         font-size:9.5px; font-weight:700; color:${color};
-                        font-family:'JetBrains Mono',monospace;
+                        font-family:Inter,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;
                         white-space:nowrap; line-height:1;
                         transition: top 80ms linear;
                         opacity:0.9;
@@ -2386,7 +2385,7 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
                     dot.style.cssText = `
                         width:5px; height:5px; border-radius:50%;
                         background:${color}; flex-shrink:0;
-                        box-shadow:0 0 4px ${color};
+                        
                     `;
                     pill.appendChild(dot);
 
@@ -2547,7 +2546,7 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
                     'position:absolute;pointer-events:auto;cursor:grab;user-select:none;z-index:30;' +
                     'left:56px;top:48px;right:auto;transform:none;' +
                     'width:118px;min-width:110px;max-width:128px;padding:6px 10px;border-radius:8px;' +
-                    'font-family:JetBrains Mono,ui-monospace,monospace;' +
+                    'font-family:Inter,Segoe UI,sans-serif;font-variant-numeric:tabular-nums;' +
                     'backdrop-filter:blur(8px);box-shadow:0 0 0 1px rgba(255,255,255,.04),0 8px 24px rgba(0,0,0,.45);';
                 if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
                 container.appendChild(s.pnlLabelEl);
@@ -2580,12 +2579,10 @@ function formatPrice(p){if(p==null||!isFinite(p))return'—';const a=Math.abs(p)
             }
             s.pnlLabelEl.style.background = bgCol;
             s.pnlLabelEl.style.border = '1px solid ' + borderCol;
-            s.pnlLabelEl.style.boxShadow = '0 0 16px ' + (pnl >= 0 ? 'rgba(0,255,156,.2)' : 'rgba(255,77,106,.2)');
             const valEl = s.pnlLabelEl.querySelector('[data-pnl-val]');
             if (valEl && valEl.dataset.v !== text) {
                 valEl.dataset.v = text;
                 valEl.style.color = posColor;
-                valEl.style.textShadow = '0 0 12px ' + posColor + '55';
                 valEl.innerHTML = text + ' <span style="font-size:9px;opacity:.85">USDT</span>';
             }
 

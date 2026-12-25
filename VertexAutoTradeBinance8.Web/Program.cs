@@ -11,6 +11,11 @@ using VertexAutoTradeBinance8.Web.Hubs;
 using VertexAutoTradeBinance8.Web.Services;
 using VertexAutoTradeBinance8.Web.Services.Runtime;
 
+// Numbers go into <input type="number"> and JSON with a dot. On a Russian Windows the default comma
+// left those inputs empty and made typed prices unreadable.
+System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // ===============================
@@ -57,7 +62,6 @@ builder.Services.AddSingleton<VertexAutoTradeBinance8.Services.Entry.ApprovedEnt
 builder.Services.AddSingleton<VertexAutoTradeBinance8.Services.Entry.IApprovedEntryPublisher>(sp => sp.GetRequiredService<VertexAutoTradeBinance8.Services.Entry.ApprovedEntryFileBus>());
 builder.Services.AddSingleton<VertexAutoTradeBinance8.Services.Entry.IApprovedEntryReader>(sp => sp.GetRequiredService<VertexAutoTradeBinance8.Services.Entry.ApprovedEntryFileBus>());
 builder.Services.AddSingleton<VertexAutoTradeBinance8.Services.Learning.TradeJournalService>();
-builder.Services.AddSingleton<WeatherForecastService>();
 
 // ── Client Auth (JSON-based, no DB) ──────────────────────────
 // ClientDbService: singleton — reads/writes clients.json thread-safely
@@ -109,6 +113,8 @@ builder.Services.AddHostedService<VertexAutoTradeBinance8.Web.Services.DemoAutoT
 builder.Services.AddSingleton<VertexAutoTradeBinance8.Web.Services.GridLabService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<VertexAutoTradeBinance8.Web.Services.GridLabService>());
 // Liquidity breakout: 4-hour decisions on its own Demo book (no real orders).
+builder.Services.AddSingleton<VertexAutoTradeBinance8.Web.Services.MarketPulseService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<VertexAutoTradeBinance8.Web.Services.MarketPulseService>());
 builder.Services.AddSingleton<VertexAutoTradeBinance8.Web.Services.LiquidityService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<VertexAutoTradeBinance8.Web.Services.LiquidityService>());
 // Trend portfolio: one decision a day on its own Demo book (no real orders).

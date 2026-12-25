@@ -2,13 +2,15 @@
 @using VertexAutoTradeBinance8.Web.Services.Auth
 @inject AuthSessionService Auth
 @inject NavigationManager Nav
+@inject Microsoft.JSInterop.IJSRuntime JS
 @layout VertexAutoTradeBinance8.Web.Shared.AuthLayout
 
 <PageTitle>Vertex AI — Вход</PageTitle>
 
+<link rel="stylesheet" href="/css/vx-shell.css?v=1" />
 <style>
   .login-wrap{min-height:100vh;display:flex;align-items:center;
-    justify-content:center;background:#050a12;}
+    justify-content:center;background:#0b0d10;}
 </style>
 
 @* Show LoginModal immediately as standalone page *@
@@ -22,7 +24,15 @@
   protected override void OnInitialized()
   {
     if (Auth.IsAuthenticated)
-      Nav.NavigateTo(ReturnUrl ?? "/dashboard", replace: true);
+      Nav.NavigateTo(ReturnUrl ?? "/overview", replace: true);
+  }
+
+  // A saved session (cookie) skips this page.
+  protected override async Task OnAfterRenderAsync(bool first)
+  {
+    if (!first) return;
+    await Auth.InitializeAsync(JS);
+    if (Auth.IsAuthenticated) Nav.NavigateTo(ReturnUrl ?? "/overview", replace: true);
   }
 
   void OnVisibleChanged(bool visible)

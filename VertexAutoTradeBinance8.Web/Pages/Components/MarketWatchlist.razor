@@ -1,0 +1,95 @@
+@* Coins with true 24-hour change. Renders on its own clock, so prices here never slow the chart down. *@
+@using VertexAutoTradeBinance8.Web.Models
+@using VertexAutoTradeBinance8.Web.Services
+@implements IDisposable
+@inject MarketPulseService Pulse
+@inject IJSRuntime JS
+
+<div class="wl-top">
+    <input id="mxSearch" class="wl-q" type="search" placeholder="Search any coin" aria-label="Search any coin" autocomplete="off" @bind="_q" @bind:event="oninput" @onkeydown="Key" />
+    <div class="mx-seg sm" role="group" aria-label="Which coins">
+        @foreach (var (k, t) in new[] { ("all", "All"), ("fav", "Favourites"), ("up", "Rising"), ("down", "Falling") })
+        {
+            <button class="@(_tab == k ? "on" : "")" @onclick="() => _tab = k">@t</button>
+        }
+    </div>
+</div>
+<div class="mx-scroll">
+    @foreach (var r in _rows = Rows())
+    {
+        <div class="wl-r @(r.Symbol == Active ? "on" : "")" @key="r.Symbol">
+            <button class="wl-star @(_fav.Contains(r.Symbol) ? "on" : "")" aria-pressed="@_fav.Contains(r.Symbol)" aria-label="@($"Favourite {r.Symbol}")" @onclick="() => Star(r.Symbol)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3 4.3 13.3l.8-4.1L2 6.3l4.2-.5z" /></svg></button>
+            <button class="wl-b" @onclick="() => OnPick.InvokeAsync(r.Symbol)">
+                <span class="wl-s"><b>@r.Symbol.Replace("USDT", "")</b>@if (Open.Contains(r.Symbol)) { <em title="You have an open position">open</em> }<small>@(r.Vol > 0 ? Short(r.Vol) : "")</small></span>
+                @if (r.Line != "") { <svg class="wl-l @(r.Chg >= 0 ? "up" : "dn")" viewBox="0 0 60 20" preserveAspectRatio="none" aria-hidden="true"><polyline points="@r.Line" /></svg> }
+                <span class="wl-p">@Price(r.Last)<small class="@(r.Chg > 0 ? "up" : r.Chg < 0 ? "dn" : "")">@(r.Chg is { } c ? $"{c:+0.00;-0.00;0.00}%" : "")</small></span>
+            </button>
+        </div>
+    }
+    @if (_rows.Count == 0)
+    {
+        <div class="mx-none"><p><b>@(_tab == "fav" && _q == "" ? "No favourites yet." : "Nothing found.")</b></p><p>@(_tab == "fav" && _q == "" ? "Press the star next to a coin to keep it here." : "Type a coin name, for example SOL.")</p></div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Func<List<MarketSeries>> Series { get; set; } = default!;
+    [Parameter] public string Active { get; set; } = "";
+    [Parameter] public HashSet<string> Open { get; set; } = new();
+    [Parameter] public EventCallback<string> OnPick { get; set; }
+
+    private static readonly string[] Majors = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT", "ADAUSDT"];
+    private sealed record Row(string Symbol, decimal Last, decimal? Chg, decimal Vol, string Line);
+    private List<Row> _rows = new();
+    private HashSet<string> _fav = new();
+    private string _q = "", _tab = "all", _was = "";
+    private bool _paint = true;
+    private Timer? _clock;
+
+    protected override void OnInitialized() => _clock = new Timer(_ => { Pulse.Touch(); _ = InvokeAsync(() => { _paint = true; StateHasChanged(); }); }, null, 0, 2500);
+    // The page around it repaints about once a second; this list follows only its own clock, a new coin or a click.
+    private bool _parent;
+    public override Task SetParametersAsync(ParameterView p) { _parent = true; return base.SetParametersAsync(p); }
+    protected override void OnParametersSet() { if (_was != Active) { _was = Active; _paint = true; } }
+    protected override bool ShouldRender() { var skip = _parent && !_paint; _parent = _paint = false; return !skip; }
+
+    private List<Row> Rows()
+    {
+        var q = _q.Trim().ToUpperInvariant();
+        var known = Series().Where(s => s.Klines is { Count: > 1 }).GroupBy(s => s.Symbol).ToDictionary(g => g.Key, g => g.ToList());
+        IEnumerable<string> names = q != "" ? known.Keys.Union(Pulse.Symbols()).Where(s => s.Contains(q)) : _tab == "fav" ? _fav : known.Keys;
+        var rows = names.Select(s => Make(s, known.GetValueOrDefault(s))).Where(r => r.Last > 0);
+        return (q != "" ? rows.OrderByDescending(r => r.Symbol.StartsWith(q)).ThenByDescending(r => r.Vol)
+            : _tab == "up" ? rows.Where(r => r.Chg > 0).OrderByDescending(r => r.Chg)
+            : _tab == "down" ? rows.Where(r => r.Chg < 0).OrderBy(r => r.Chg)
+            : rows.OrderByDescending(r => Open.Contains(r.Symbol)).ThenBy(r => Array.IndexOf(Majors, r.Symbol) is >= 0 and var i ? i : 99).ThenByDescending(r => r.Vol)).Take(60).ToList();
+    }
+
+    private Row Make(string s, List<MarketSeries>? list)
+    {
+        var d = DayStats.For(s, list, Pulse.Get(s));
+        return new Row(s, d.Last, d.Chg, d.Vol, d.Line);
+    }
+
+    private void Key(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && _rows.Count > 0) { _ = OnPick.InvokeAsync(_rows[0].Symbol); _q = ""; }
+        if (e.Key == "Escape") _q = "";
+    }
+
+    private async Task Star(string s)
+    {
+        if (!_fav.Remove(s)) _fav.Add(s);
+        try { await JS.InvokeVoidAsync("localStorage.setItem", "vx.market.fav", string.Join(',', _fav)); } catch { }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (!first) return;
+        try { _fav = ((await JS.InvokeAsync<string?>("localStorage.getItem", "vx.market.fav")) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet(); } catch { }
+    }
+
+    private static string Price(decimal v) => v >= 1000 ? v.ToString("0.00") : v >= 1 ? v.ToString("0.0000") : v >= 0.01m ? v.ToString("0.00000") : v.ToString("0.########");
+    private static string Short(decimal v) => v >= 1e9m ? (v / 1e9m).ToString("0.0") + "B" : v >= 1e6m ? (v / 1e6m).ToString("0") + "M" : (v / 1e3m).ToString("0") + "K";
+    public void Dispose() => _clock?.Dispose();
+}
