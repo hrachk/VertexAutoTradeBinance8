@@ -1,12 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Offline replay of the CORE trend setup (InstitutionalTrendSetup) + exit logic on real
-    Binance USDⓈ-M klines. Uses the SAME source files as the engine (linked, not copied),
+    Binance USD-M klines. Uses the SAME source files as the engine (linked, not copied),
     so what is measured here is what trades in Demo/Live.
-
-    Run (Windows, from repo root):
-      dotnet run -c Release --project tools/VertexAutoTrade.Backtest -- --days 120
-    See README.md in this folder for options.
+    Commands and options: README.md in this folder. (XML comments must not contain a double hyphen.)
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

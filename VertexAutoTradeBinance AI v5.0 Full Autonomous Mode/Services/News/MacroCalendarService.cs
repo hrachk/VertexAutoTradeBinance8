@@ -38,24 +38,9 @@ public sealed class MacroCalendarService : BackgroundService
     private void ReloadEvents()
     {
         var list = new List<MacroEvent>();
-        // Built-in 2026 sample anchors (extend via News:MacroEvents in appsettings)
-        // User should keep this list updated; config overrides/adds.
-        void Add(string name, string iso, int before = 15, int after = 15)
-        {
-            if (DateTime.TryParse(iso, null, System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out var dt))
-                list.Add(new MacroEvent { Name = name, Utc = dt, MinutesBefore = before, MinutesAfter = after });
-        }
-
-        // Placeholder high-impact US windows — update quarterly
-        Add("FOMC", "2026-09-16T18:00:00Z", 30, 20);
-        Add("FOMC", "2026-11-05T18:00:00Z", 30, 20);
-        Add("FOMC", "2026-12-16T19:00:00Z", 30, 20);
-        Add("CPI", "2026-09-11T12:30:00Z", 15, 15);
-        Add("CPI", "2026-10-15T12:30:00Z", 15, 15);
-        Add("CPI", "2026-11-13T13:30:00Z", 15, 15);
-        Add("NFP", "2026-10-02T12:30:00Z", 15, 15);
-        Add("NFP", "2026-11-06T13:30:00Z", 15, 15);
-        Add("NFP", "2026-12-04T13:30:00Z", 15, 15);
+        // Official 2027 dates live in one place (MacroSchedule); News:MacroEvents in the config adds to them.
+        foreach (var e in VertexAutoTrade.NewsMacro.MacroSchedule.All)
+            list.Add(new MacroEvent { Name = e.Name, Utc = e.Utc, MinutesBefore = e.MinutesBefore, MinutesAfter = e.MinutesAfter });
 
         var section = _cfg.GetSection("News:MacroEvents");
         foreach (var child in section.GetChildren())
@@ -75,6 +60,8 @@ public sealed class MacroCalendarService : BackgroundService
         _log.LogInformation("[MACRO-CAL] loaded {n} events (next={next})",
             _events.Count,
             _events.FirstOrDefault(e => e.Utc > DateTime.UtcNow.AddHours(-2))?.Name ?? "none");
+        if (_events.Count == 0 || _events[^1].Utc < DateTime.UtcNow.AddDays(30))
+            _log.LogWarning("[MACRO-CAL] the event list runs out within 30 days: add new dates to MacroSchedule.cs");
     }
 
     /// <summary>True if now is inside any macro blackout window.</summary>

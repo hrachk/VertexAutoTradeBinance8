@@ -51,11 +51,5 @@ public sealed class CalendarMacroGuard
         return 1m;
     }
 
-    public static IEnumerable<MacroEventWindow> DefaultEvents()
-    {
-        // Placeholder schedule — replace via config in production
-        yield return new MacroEventWindow { Name = "FOMC", Utc = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc) };
-        yield return new MacroEventWindow { Name = "CPI", Utc = new DateTime(2026, 10, 15, 12, 30, 0, DateTimeKind.Utc) };
-        yield return new MacroEventWindow { Name = "NFP", Utc = new DateTime(2026, 10, 3, 12, 30, 0, DateTimeKind.Utc) };
-    }
+    public static IEnumerable<MacroEventWindow> DefaultEvents() => MacroSchedule.All;
 }

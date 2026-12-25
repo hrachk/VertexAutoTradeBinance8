@@ -31,6 +31,28 @@ async Task<List<Binance.Net.Objects.Models.Futures.BinanceFuturesUsdtKline>> Kl(
         ? DatadbStore.Load(datadb, s, tf).Where(k => k.OpenTime >= from && k.OpenTime < toUtc).ToList()
         : await KlineStore.LoadAsync(s, tf, from, toUtc);
 
+// Trend portfolio on daily bars: --trend --archive <clone of github.com/finom/static-klines>, or --trend --datadb <path>
+if (args.Contains("--trend"))
+{
+    string archive = Arg("archive", "");
+    var o = new VertexAutoTrade.Core.Trend.TrendOptions();
+    if (Arg("vol", "") is { Length: > 0 } tv) o.TargetVol = double.Parse(tv);
+    var all = new Dictionary<string, List<VertexAutoTrade.Core.Trend.DayBar>>();
+    foreach (var s in o.Symbols)
+    {
+        try
+        {
+            all[s] = archive.Length > 0
+                ? TrendReplay.LoadArchive(archive, s)
+                : (await Kl(s, "1d", DateTime.MinValue.AddYears(2000))).Select(k => new VertexAutoTrade.Core.Trend.DayBar(k.OpenTime, k.ClosePrice)).ToList();
+        }
+        catch (Exception ex) { Console.WriteLine($"  skip {s}: {ex.Message}"); }
+    }
+    DateTime D(string v) => DateTime.SpecifyKind(DateTime.Parse(v), DateTimeKind.Utc);
+    Console.WriteLine(TrendReplay.Run(all, D(Arg("from", "2023-01-01")), D(Arg("to", "2100-01-01")) is var end && end > toUtc ? toUtc.Date.AddDays(-1) : end, o));
+    return;
+}
+
 if (args.Contains("--grid"))
 {
     var gridData = new List<(string, List<Binance.Net.Objects.Models.Futures.BinanceFuturesUsdtKline>, List<Binance.Net.Objects.Models.Futures.BinanceFuturesUsdtKline>)>();

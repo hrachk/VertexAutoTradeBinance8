@@ -1,0 +1,246 @@
+@page "/trend"
+@using System.Globalization
+@using VertexAutoTrade.Core.Trend
+@using VertexAutoTrade.NewsMacro
+@using VertexAutoTradeBinance8.Web.Services
+@inject TrendPortfolioService Trend
+@inject VertexAutoTradeBinance8.Web.Services.Auth.AuthSessionService Auth
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>Trend portfolio — Vertex</PageTitle>
+
+<div class="tp">
+    <header class="tp-head">
+        <div>
+            <h1>Trend portfolio</h1>
+            <p class="tp-lede">
+                Holds coins that break to new highs, shorts coins that break to new lows, and shrinks every
+                position when the market gets wild. It decides once a day, just after 00:00 UTC. Demo money only.
+            </p>
+        </div>
+        @if (_book != null)
+        {
+            <div class="tp-actions">
+                @if (_book.Halted)
+                {
+                    <button class="tp-btn tp-primary" @onclick="Trend.Resume">Resume</button>
+                }
+                else if (_confirmClose)
+                {
+                    <button class="tp-btn tp-danger" @onclick="Close">Close all @_book.Positions.Count positions</button>
+                    <button class="tp-btn" @onclick="() => _confirmClose = false">Keep running</button>
+                }
+                else
+                {
+                    <button class="tp-btn tp-danger" @onclick="() => _confirmClose = true">Close all and stop</button>
+                }
+            </div>
+        }
+    </header>
+
+    @if (_problem != null)
+    {
+        <p class="tp-alert">Binance prices are not coming through, so nothing is traded until they return. The last error was: @_problem</p>
+    }
+
+    @if (_book == null || _book.Halted)
+    {
+        <section class="tp-start" aria-label="Start">
+            @if (_book != null)
+            {
+                <p class="tp-alert">@_book.Status. Resume continues with the same money; the form starts a new book and erases this history.</p>
+            }
+            <div class="tp-form">
+                <label>Demo capital, USDT<input type="number" min="100" step="100" @bind="_capital" /></label>
+                <label>
+                    Risk level
+                    <select @bind="_vol">
+                        <option value="0.05">Low: 5% yearly swing</option>
+                        <option value="0.10">Normal: 10% yearly swing</option>
+                    </select>
+                </label>
+                <button class="tp-btn @(_book == null ? "tp-primary" : "")" @onclick="Start">@(_book == null ? "Start on Demo" : "Start a new book")</button>
+            </div>
+            @if (_error != null)
+            {
+                <p class="tp-alert">@_error</p>
+            }
+        </section>
+    }
+
+    @if (_book != null)
+    {
+        var eq = _book.Equity(_px);
+        <dl class="tp-kpis">
+            <div><dt>Equity</dt><dd>@Usd(eq)</dd></div>
+            <div><dt>Result</dt><dd class="@Cls(eq - _book.Capital)">@Signed(eq - _book.Capital) <small>@Pct(eq / _book.Capital - 1m)</small></dd></div>
+            <div><dt>Open P&amp;L</dt><dd class="@Cls(_book.OpenPnl(_px))">@Signed(_book.OpenPnl(_px))</dd></div>
+            <div><dt>Invested</dt><dd>@((_book.Gross(_px) * 100m).ToString("0", Inv))% <small>of equity</small></dd></div>
+            <div><dt>Worst drawdown</dt><dd>@((_book.MaxDrawdown * 100m).ToString("0.0", Inv))% <small>stops at @((_book.Options.KillDrawdown * 100m).ToString("0", Inv))%</small></dd></div>
+            <div><dt>Costs paid</dt><dd>@Usd(_book.FeesPaid + _book.FundingPaid)</dd></div>
+        </dl>
+        <p class="tp-status">
+            @_book.Status@(_book.LastBarUtc is DateTime b ? $". Last decision used the {b.ToString("d MMMM", Inv)} close" : "").
+            @if (!_book.Halted)
+            {
+                <span>Next one in @Left(DateTime.UtcNow.Date.AddDays(1).AddMinutes(2)).</span>
+            }
+        </p>
+
+        @if (_curve.Length > 0)
+        {
+            <figure class="tp-curve">
+                <svg viewBox="0 0 1000 180" preserveAspectRatio="none" role="img" aria-label="Equity after each daily decision">
+                    <line x1="0" x2="1000" y1="@_baseY" y2="@_baseY" class="base" />
+                    <polyline points="@_curve" />
+                </svg>
+                <figcaption><span>@_book.Curve[0].Utc.ToString("d MMM yyyy", Inv)</span><span>Equity after each decision; the dashed line is the starting capital</span><span>@_book.Curve[^1].Utc.ToString("d MMM yyyy", Inv)</span></figcaption>
+            </figure>
+        }
+
+        @if (_book.Targets.Count > 0)
+        {
+            <div class="tp-scroll">
+                <table class="tp-table">
+                    <thead>
+                        <tr><th>Coin</th><th>Trend</th><th class="n">Position</th><th class="n">Share of equity</th><th class="n">Entry</th><th class="n">Price</th><th class="n">P&amp;L</th><th class="n">Fast trend flips at</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in _book.Targets.OrderByDescending(t => Math.Abs(t.Weight)))
+                        {
+                            var p = _book.Positions.FirstOrDefault(x => x.Symbol == t.Symbol);
+                            var px = _px.TryGetValue(t.Symbol, out var v) ? v : 0m;
+                            var pnl = p == null || px == 0 ? 0m : p.Qty * (px - p.AvgEntry);
+                            <tr>
+                                <td class="sym">@t.Symbol.Replace("USDT", "")</td>
+                                <td><span class="tp-meter" title="@($"{t.Signal * 100:0}%")"><i class="@(t.Signal >= 0 ? "up" : "dn")" style="@Meter(t.Signal)"></i></span>@Word(t.Signal)</td>
+                                <td class="n @(p == null ? "" : p.Qty > 0 ? "g" : "l")">@(p == null ? "none" : (p.Qty > 0 ? "Long " : "Short ") + Usd(Math.Abs(p.Qty) * px))</td>
+                                <td class="n">@(p == null || eq <= 0 ? "0.0%" : (Math.Abs(p.Qty) * px / eq * 100m).ToString("0.0", Inv) + "%")</td>
+                                <td class="n">@(p == null ? "" : Px(p.AvgEntry))</td>
+                                <td class="n">@(px == 0 ? "" : Px(px))</td>
+                                <td class="n @Cls(pnl)">@(p == null ? "" : Signed(pnl))</td>
+                                <td class="n">@Px(t.FlipPrice)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+
+    <div class="tp-two">
+        <section>
+            <h2>Scheduled US releases</h2>
+            <p class="tp-sub">CORE opens nothing new around these times. The trend portfolio never trades near them: it acts at 00:02 UTC.</p>
+            <table class="tp-table">
+                <tbody>
+                    @foreach (var e in _events)
+                    {
+                        <tr><td class="sym">@EventName(e.Name)</td><td>@e.Utc.ToString("ddd d MMM, HH:mm", Inv) UTC</td><td class="n">@(e.Utc > DateTime.UtcNow ? "in " + Left(e.Utc) : "now")</td></tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+        <section>
+            <h2>What to expect</h2>
+            <p class="tp-sub">The same rules replayed on daily Binance prices at the Normal risk level, after fees. This is a test on past prices, not a promise.</p>
+            <table class="tp-table">
+                <tbody>
+                    @foreach (var (y, r) in Past)
+                    {
+                        <tr><td class="sym">@y</td><td class="bar"><i style="width:@((r / 33m * 100m).ToString("0", Inv))%"></i></td><td class="n g">+@r.ToString("0.0", Inv)%</td></tr>
+                    }
+                </tbody>
+            </table>
+            <p class="tp-sub tp-foot">Deepest fall from a peak: 17%. About half of all months lose money, and a losing year is possible.</p>
+        </section>
+    </div>
+
+    @if (_book is { Fills.Count: > 0 })
+    {
+        <details class="tp-fills">
+            <summary>Trades (@_book.Fills.Count)</summary>
+            <div class="tp-scroll">
+                <table class="tp-table">
+                    <thead><tr><th>Time, UTC</th><th>Coin</th><th>Action</th><th class="n">Amount</th><th class="n">Price</th><th class="n">Fee</th><th class="n">Result</th></tr></thead>
+                    <tbody>
+                        @foreach (var f in _book.Fills.AsEnumerable().Reverse().Take(100))
+                        {
+                            <tr>
+                                <td>@f.Utc.ToString("d MMM HH:mm", Inv)</td><td class="sym">@f.Symbol.Replace("USDT", "")</td>
+                                <td>@f.Why, @(f.Qty > 0 ? "buy" : "sell")</td><td class="n">@Usd(Math.Abs(f.Qty) * f.Price)</td>
+                                <td class="n">@Px(f.Price)</td><td class="n">@Usd(f.Fee)</td><td class="n @Cls(f.Realized)">@(f.Realized == 0 ? "" : Signed(f.Realized))</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    }
+</div>
+
+@code {
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+    // Replayed with: --trend --archive (see docs/TREND_PORTFOLIO.md). 2026 runs to 24 December.
+    private static readonly (int Year, decimal Pct)[] Past =
+    {
+        (2019, 8.7m), (2020, 21.9m), (2021, 32.8m), (2022, 0.6m), (2023, 6.3m), (2024, 5.5m), (2025, 2.2m), (2026, 8.5m),
+    };
+
+    private TrendBook? _book;
+    private Dictionary<string, decimal> _px = new();
+    private List<MacroEventWindow> _events = new();
+    private string? _problem, _error;
+    private decimal _capital = 10000m;
+    private string _vol = "0.10", _curve = "", _baseY = "0";
+    private bool _confirmClose;
+
+    protected override void OnInitialized()
+    {
+        if (!Auth.IsAuthenticated) { Nav.NavigateTo("/login", replace: true); return; }
+        Refresh();
+        Trend.Changed += OnChanged;
+    }
+
+    private void OnChanged() => _ = InvokeAsync(() => { Refresh(); StateHasChanged(); });
+
+    private void Refresh()
+    {
+        (_book, _px, _, _problem) = Trend.Snapshot();
+        _events = MacroSchedule.Upcoming(DateTime.UtcNow).Take(6).ToList();
+        _curve = "";
+        if (_book is not { Curve.Count: > 1 }) return;
+        var pts = _book.Curve.Select(c => c.Equity).ToArray();
+        decimal lo = Math.Min(pts.Min(), _book.Capital), hi = Math.Max(pts.Max(), _book.Capital), span = Math.Max(hi - lo, _book.Capital * 0.01m);
+        string Y(decimal v) => (170m - (v - lo) / span * 160m).ToString("0.0", Inv);
+        _baseY = Y(_book.Capital);
+        _curve = string.Join(' ', pts.Select((v, i) => $"{(1000.0 * i / (pts.Length - 1)).ToString("0.0", Inv)},{Y(v)}"));
+    }
+
+    private void Start()
+    {
+        _error = null;
+        try { Trend.Start(_capital, double.Parse(_vol, Inv)); Refresh(); }
+        catch (InvalidOperationException ex) { _error = ex.Message; }
+    }
+
+    private void Close() { _confirmClose = false; Trend.CloseAll(); }
+
+    private static string Meter(double s) => $"width:{(Math.Abs(s) * 50).ToString("0", Inv)}%;{(s >= 0 ? "left:50%" : "right:50%")}";
+    private static string Word(double s) => s >= 0.99 ? "Up" : s > 0.01 ? "Mostly up" : s <= -0.99 ? "Down" : s < -0.01 ? "Mostly down" : "None";
+    private static string EventName(string n) => n switch { "FOMC" => "Fed rate decision", "CPI" => "Inflation (CPI)", "NFP" => "Jobs report", _ => n };
+    private static string Left(DateTime utc)
+    {
+        var d = utc - DateTime.UtcNow;
+        return d.TotalDays >= 2 ? $"{(int)d.TotalDays} days" : d.TotalHours >= 1 ? $"{(int)d.TotalHours} h {d.Minutes} min" : $"{Math.Max(1, (int)d.TotalMinutes)} min";
+    }
+    private static string Usd(decimal v) => "$" + v.ToString("#,0.00", Inv);
+    private static string Signed(decimal v) => (v >= 0 ? "+" : "−") + Usd(Math.Abs(v));
+    private static string Pct(decimal v) => (v >= 0 ? "+" : "−") + (Math.Abs(v) * 100m).ToString("0.0", Inv) + "%";
+    private static string Cls(decimal v) => v > 0 ? "g" : v < 0 ? "l" : "";
+    private static string Px(decimal v) => v.ToString(v >= 100 ? "#,0.00" : v >= 1 ? "0.000" : "0.00000", Inv);
+
+    public void Dispose() => Trend.Changed -= OnChanged;
+}
