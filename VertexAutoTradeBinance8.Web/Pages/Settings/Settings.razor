@@ -93,7 +93,7 @@
 
         <div class="st-card st-card-wide">
             <div class="st-card-head">
-                <div class="st-card-title">🔑 Binance API Connection</div>
+                <div class="st-card-title">Binance API Connection</div>
                 <!-- Status badge — shows at a glance whether keys are configured -->
                 @{
                     var apiKey    = GetStr("Binance:ApiKey");
@@ -146,7 +146,7 @@
                                autocomplete="new-password" spellcheck="false" />
                         <button class="st-icon-btn" title="@(_showSecret ? "Hide" : "Show")"
                                 @onclick="() => _showSecret = !_showSecret">
-                            @(_showSecret ? "🙈" : "👁")
+                            @(_showSecret ? "" : "")
                         </button>
                     </div>
                 </div>
@@ -156,17 +156,17 @@
                     <button class="st-btn-primary"
                             disabled="@(string.IsNullOrWhiteSpace(_pendingApiKey) && string.IsNullOrWhiteSpace(_pendingSecretKey))"
                             @onclick="SaveConnectionAsync">
-                        💾 Save &amp; apply
+                        Save &amp; apply
                     </button>
                     @if (_connSaved)
                     {
-                        <span style="color:#22c55e; font-size:12px; font-weight:700;">
+                        <span style="color:#1fc47f; font-size:12px; font-weight:700;">
                             ✓ Saved to appsettings.runtime.json — Engine and Web reloading…
                         </span>
                     }
                     @if (_connError != "")
                     {
-                        <span style="color:#ef4444; font-size:12px; font-weight:700;">✗ @_connError</span>
+                        <span style="color:#f0465a; font-size:12px; font-weight:700;">✗ @_connError</span>
                     }
                 </div>
             </div>
@@ -360,7 +360,7 @@
 
         <div class="st-card st-card-legacy">
             <div class="st-card-head">
-                <div class="st-card-title">⚡ Controlled Trend Engine</div>
+                <div class="st-card-title">Controlled Trend Engine</div>
             </div>
             <div class="st-legacy-note">Not used by the Engine: AdaptiveEngine:* is never read.</div>
             <div class="st-card-sub">
@@ -409,7 +409,7 @@
 
         <div class="st-card st-card-wide st-card-core">
             <div class="st-card-head">
-                <div class="st-card-title">🎯 CORE sizing — what actually sets the position size</div>
+                <div class="st-card-title">CORE sizing — what actually sets the position size</div>
                 <span class="st-live-pill">● live</span>
             </div>
             <div class="st-card-sub">
@@ -516,7 +516,7 @@
 
         <div class="st-card st-card-wide st-card-legacy">
             <div class="st-card-head">
-                <div class="st-card-title">🤖 AI Signal Confidence Thresholds</div>
+                <div class="st-card-title">AI Signal Confidence Thresholds</div>
             </div>
             <div class="st-legacy-note">Not used by the Engine: MinEntry / Bands / Early TP drive the legacy engine only. The execution threshold (MinExecute) is in “CORE sizing” above.</div>
             <div class="st-card-sub">
@@ -1019,7 +1019,7 @@
 
         <div class="st-card">
             <div class="st-card-head">
-                <div class="st-card-title">📊 Entry Quality Filters</div>
+                <div class="st-card-title">Entry Quality Filters</div>
                 <span class="st-live-pill">● live</span>
             </div>
             <div class="st-card-sub">Additional filters applied before a MeanReversion signal is accepted.</div>
@@ -1205,7 +1205,7 @@
 
         <div class="st-card">
             <div class="st-card-head">
-                <div class="st-card-title">📊 Dynamic Universe Cap</div>
+                <div class="st-card-title">Dynamic Universe Cap</div>
                 <span class="st-live-pill">● live</span>
             </div>
             <div class="st-card-sub">Limits how many symbols the Engine monitors simultaneously, scaled by current market volatility. Lower cap = less CPU/RAM/WS connections during high-volatility periods.</div>
@@ -1364,7 +1364,7 @@
 
         <div class="st-card st-card-wide">
             <div class="st-card-head">
-                <div class="st-card-title">🎯 How Exits Work</div>
+                <div class="st-card-title">How Exits Work</div>
             </div>
             <div class="st-card-sub">
                 CORE positions (Live and Demo) exit on the <strong>R-ladder</strong>, where 1R = the distance from entry to the stop.
@@ -1380,7 +1380,7 @@
                     </div>
                 </div>
                 <div style="background:var(--st-bg3);border:1px solid var(--st-bdr);border-radius:10px;padding:14px;">
-                    <div style="font-size:12px;font-weight:700;color:#34d399;margin-bottom:8px;">Stop management</div>
+                    <div style="font-size:12px;font-weight:700;color:#1fc47f;margin-bottom:8px;">Stop management</div>
                     <div style="font-size:12px;color:var(--st-dim);line-height:1.7;">
                         After TP1 the stop moves to break-even (plus fees)<br/>
                         At +3R the stop locks +1R, at +4R → +2R, at +5R → +3R, at +6R → +4R<br/>
@@ -1392,7 +1392,7 @@
         </div>
 
         <div class="st-card st-card-wide">
-            <div class="st-card-head"><div class="st-card-title">🔁 AutoTrade & Supervisor Controls</div></div>
+            <div class="st-card-head"><div class="st-card-title">AutoTrade & Supervisor Controls</div></div>
             <div class="st-card-sub">Key execution switches — also available in the Engine tab.</div>
             <div class="st-toggle-row">
                 <label class="st-toggle">
@@ -1419,7 +1419,7 @@
 
         <div class="st-card st-card-wide st-card-legacy">
             <div class="st-card-head">
-                <div class="st-card-title">📐 Take Profit Levels (ATR Multipliers)</div>
+                <div class="st-card-title">Take Profit Levels (ATR Multipliers)</div>
             </div>
             <div class="st-legacy-note">Not used by the Engine: CORE exits use the R-ladder (2/3/5/7R) — edit it on Risk desk.</div>
             <div class="st-card-sub">
@@ -1474,7 +1474,7 @@
 
         <div class="st-card st-card-wide st-card-legacy">
             <div class="st-card-head">
-                <div class="st-card-title">🛡 Position Supervisor — Break-Even Triggers</div>
+                <div class="st-card-title">Position Supervisor — Break-Even Triggers</div>
             </div>
             <div class="st-legacy-note">Not used by the Engine: break-even is moved by the R-ladder after TP1.</div>
             <div class="st-card-sub">
@@ -1531,7 +1531,7 @@
         </div>
 
         <div class="st-card">
-            <div class="st-card-head"><div class="st-card-title">🔁 AutoTrade — Order Execution</div></div>
+            <div class="st-card-head"><div class="st-card-title">AutoTrade — Order Execution</div></div>
             <div class="st-card-sub">
                 Controls whether the Engine places real orders on its configured exchange(s).
                 When OFF — signals are generated and logged as missed trades,
@@ -1547,7 +1547,7 @@
         </div>
 
         <div class="st-card">
-            <div class="st-card-head"><div class="st-card-title">🎯 Supervisor TP Management</div></div>
+            <div class="st-card-head"><div class="st-card-title">Supervisor TP Management</div></div>
             <div class="st-card-sub">
                 When <strong>ON</strong> — Supervisor automatically places emergency TP orders
                 when none exist, and runs partial-close / trailing logic.<br/>
@@ -1566,7 +1566,7 @@
 
         <div class="st-card st-card-legacy">
             <div class="st-card-head">
-                <div class="st-card-title">🛡 HedgeKill</div>
+                <div class="st-card-title">HedgeKill</div>
             </div>
             <div class="st-legacy-note">Not used by the Engine: HedgeKill settings are registered but no service uses them.</div>
             <div class="st-card-sub">
@@ -1624,7 +1624,7 @@
 
         <div class="st-card">
             <div class="st-card-head">
-                <div class="st-card-title">🗄 Historical Data Archive</div>
+                <div class="st-card-title">Historical Data Archive</div>
                 <span class="st-live-pill">● live</span>
             </div>
             <div class="st-card-sub">
@@ -1651,7 +1651,7 @@
         </div>
 
         <div class="st-card st-card-muted st-card-legacy">
-            <div class="st-card-head"><div class="st-card-title">🐞 Debug</div></div>
+            <div class="st-card-head"><div class="st-card-title">Debug</div></div>
             <div class="st-legacy-note">Not used by the Engine: Debug:EnableStrategyDebug is never read.</div>
             <div class="st-toggle-row">
                 <label class="st-toggle">
@@ -2047,16 +2047,16 @@
 
     private readonly List<TabDef> _tabs = new()
     {
-        new("connection", "Connection",        "🔑", false),
-        new("strategy",  "Strategy Routing",  "🧭", true),
-        new("meanrev",   "Mean-Reversion",    "📉", true),
+        new("connection", "Connection",        "", false),
+        new("strategy",  "Strategy Routing",  "", true),
+        new("meanrev",   "Mean-Reversion",    "", true),
         new("risk",      "Risk & Leverage",   "⚖️", true),
-        new("symbols",   "Symbol Selection",  "🪙", true),
-        new("exits",     "Exits & TP/SL",     "🎯", false),
-        new("engine",    "Engine Info",       "🖥️", false),
-        new("datadb",    "Data Archive",      "🗄️", false),
-        new("demo",      "Demo Trading",      "🎮", false),
-        new("dca",       "DCA Strategy",      "📅", true),
+        new("symbols",   "Symbol Selection",  "", true),
+        new("exits",     "Exits & TP/SL",     "", false),
+        new("engine",    "Engine Info",       "", false),
+        new("datadb",    "Data Archive",      "", false),
+        new("demo",      "Demo Trading",      "", false),
+        new("dca",       "DCA Strategy",      "", true),
     };
 
     private string _activeTab = "strategy";
@@ -2512,7 +2512,7 @@
 }
 
 <style>
-:root{--st-bg:#0a0d12;--st-bg2:#111520;--st-bg3:#1a1f2e;--st-bdr:#1e2535;--st-acc:#3b82f6;--st-grn:#22c55e;--st-red:#ef4444;--st-yel:#eab308;--st-txt:#e2e8f0;--st-dim:#64748b;--st-mono:'JetBrains Mono','Fira Code',monospace;}
+:root{--st-bg:#0b0d10;--st-bg2:#13161b;--st-bg3:#191d23;--st-bdr:#222831;--st-acc:#4ea3ff;--st-grn:#1fc47f;--st-red:#f0465a;--st-yel:#e5a93a;--st-txt:#e8ecf1;--st-dim:#8c96a4;--st-mono:Inter,sans-serif;}
 
 .st{font-family:'Inter','Segoe UI',sans-serif;background:var(--st-bg);min-height:100vh;color:var(--st-txt);padding:0 0 60px;}
 
@@ -2523,13 +2523,13 @@
 .st-icon-wrap{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,rgba(59,130,246,0.18),rgba(59,130,246,0.04));border:1px solid rgba(59,130,246,0.3);display:flex;align-items:center;justify-content:center;color:var(--st-acc);}
 .st-gear{width:24px;height:24px;animation:stGearSpin 12s linear infinite;}
 @@keyframes stGearSpin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
-.st-title{font-family:var(--st-mono);font-size:22px;font-weight:700;letter-spacing:.5px;}
+.st-title{font-variant-numeric:tabular-nums;font-size:22px;font-weight:700;letter-spacing:.5px;}
 .st-subtitle{font-size:12.5px;color:var(--st-dim);margin-top:2px;}
 
 .st-toast{display:flex;align-items:center;gap:8px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.35);color:#86efac;padding:8px 16px;border-radius:10px;font-size:13px;font-weight:600;animation:stToastIn .25s ease;}
 .st-toast-err{background:rgba(239,68,68,0.12);border-color:rgba(239,68,68,0.35);color:#fca5a5;}
-.st-toast-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;flex-shrink:0;}
-.st-toast-err .st-toast-dot{background:#ef4444;box-shadow:0 0 8px #ef4444;}
+.st-toast-dot{width:7px;height:7px;border-radius:50%;background:#1fc47f;box-shadow:0 0 8px #1fc47f;flex-shrink:0;}
+.st-toast-err .st-toast-dot{background:#f0465a;box-shadow:0 0 8px #f0465a;}
 @@keyframes stToastIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
 
 /* ── TABS ── */
@@ -2555,7 +2555,7 @@
 .st-archive-table{width:100%;border-collapse:collapse;margin-top:10px;}
 .st-archive-table th{text-align:left;padding:8px 12px;font-size:11px;color:var(--dim);border-bottom:1px solid var(--bdr);text-transform:uppercase;letter-spacing:.5px;}
 .st-archive-table td{padding:8px 12px;border-bottom:1px solid var(--bdr);font-size:13px;}
-.st-archive-sym{font-family:monospace;font-weight:700;color:var(--acc);}
+.st-archive-sym{font-variant-numeric:tabular-nums;font-weight:700;color:var(--acc);}
 .st-archive-tf-pill{display:inline-block;font-size:10.5px;background:var(--bg3);border:1px solid var(--bdr);color:var(--txt);padding:2px 8px;border-radius:10px;margin-right:5px;}
 .st-card-muted{opacity:.7;}
 .st-card-legacy{opacity:.55;border-style:dashed;}
@@ -2575,7 +2575,7 @@
 .st-field{display:flex;flex-direction:column;gap:6px;}
 .st-checkbox{width:16px;height:16px;accent-color:var(--acc);cursor:pointer;flex-shrink:0;}
 .st-conn-status{margin-top:10px;padding:10px 14px;border-radius:8px;font-size:12px;display:flex;flex-direction:column;gap:4px;}
-.st-conn-ok{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);color:#22c55e;}
+.st-conn-ok{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);color:#1fc47f;}
 .st-conn-missing{background:rgba(234,179,8,.08);border:1px solid rgba(234,179,8,.25);color:#eab308;}
 .st-conn-reload{font-size:10px;color:var(--dim);margin-top:2px;}
 .st-btn-primary:disabled{opacity:.4;cursor:not-allowed;}
@@ -2583,7 +2583,7 @@
 .st-card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
 .st-card-title{font-size:14.5px;font-weight:700;}
 .st-card-sub{font-size:12.5px;color:var(--st-dim);line-height:1.5;margin-bottom:16px;}
-.st-card-sub code{background:var(--st-bg3);padding:1px 5px;border-radius:4px;font-family:var(--st-mono);font-size:11.5px;color:#a5b4fc;}
+.st-card-sub code{background:var(--st-bg3);padding:1px 5px;border-radius:4px;font-variant-numeric:tabular-nums;font-size:11.5px;color:#a5b4fc;}
 
 .st-live-pill{font-size:10px;font-weight:700;color:var(--st-grn);background:rgba(34,197,94,0.12);padding:3px 9px;border-radius:20px;display:flex;align-items:center;gap:4px;animation:stPulse 1.8s ease-in-out infinite;}
 
@@ -2604,10 +2604,10 @@
 .st-field label{display:block;font-size:11.5px;color:var(--st-dim);margin-bottom:6px;font-weight:600;letter-spacing:.2px;}
 .st-field-hint{font-weight:400;font-style:italic;color:#4b5870;}
 
-.st-input,.st-select{width:100%;background:var(--st-bg3);border:1px solid var(--st-bdr);border-radius:8px;padding:9px 12px;color:var(--st-txt);font-size:13.5px;font-family:var(--st-mono);transition:border-color .15s;}
+.st-input,.st-select{width:100%;background:var(--st-bg3);border:1px solid var(--st-bdr);border-radius:8px;padding:9px 12px;color:var(--st-txt);font-size:13.5px;font-variant-numeric:tabular-nums;transition:border-color .15s;}
 .st-input:focus,.st-select:focus{outline:none;border-color:var(--st-acc);}
 .st-readonly{background:var(--st-bg3);border:1px solid var(--st-bdr);border-radius:8px;padding:9px 12px;font-size:13.5px;}
-.st-btn-danger{background:rgba(239,68,68,.12);border:1px solid #ef4444;color:#ef4444;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;}
+.st-btn-danger{background:rgba(239,68,68,.12);border:1px solid #f0465a;color:#f0465a;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;}
 .st-btn-danger:hover{background:rgba(239,68,68,.2);}
 .st-btn-secondary{background:var(--st-bg3);border:1px solid var(--st-bdr);color:var(--st-txt);padding:9px 16px;border-radius:8px;font-size:13px;cursor:pointer;}
 .st-confirm-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;}
@@ -2628,7 +2628,7 @@
 
 /* ── TAGS (pinned symbols) ── */
 .st-tag-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
-.st-tag{display:flex;align-items:center;gap:6px;background:var(--st-bg3);border:1px solid var(--st-bdr);border-radius:20px;padding:6px 6px 6px 12px;font-family:var(--st-mono);font-size:12px;font-weight:600;}
+.st-tag{display:flex;align-items:center;gap:6px;background:var(--st-bg3);border:1px solid var(--st-bdr);border-radius:20px;padding:6px 6px 6px 12px;font-variant-numeric:tabular-nums;font-size:12px;font-weight:600;}
 .st-tag-x{background:none;border:none;color:var(--st-dim);cursor:pointer;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;transition:all .15s;}
 .st-tag-x:hover{background:rgba(239,68,68,0.2);color:#fca5a5;}
 

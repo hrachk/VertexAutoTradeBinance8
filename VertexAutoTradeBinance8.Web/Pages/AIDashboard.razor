@@ -18,7 +18,7 @@
                 <div class="ab-logo-icon">
                     <div class="ab-pulse-ring"></div>
                     <div class="ab-pulse-ring ab-pr2"></div>
-                    🧠
+                    
                 </div>
                 <div>
                     <div class="ab-title">AI BRAIN</div>
@@ -45,11 +45,11 @@
             </div>
             <div class="ab-hstat">
                 <div class="ab-hv">@_hotCount</div>
-                <div class="ab-hl">🔥 Hot</div>
+                <div class="ab-hl">Hot</div>
             </div>
             <div class="ab-hstat">
                 <div class="ab-hv abb">@_thinkingCount</div>
-                <div class="ab-hl">💭 Thinking</div>
+                <div class="ab-hl">Thinking</div>
             </div>
             <div class="ab-hstat">
                 <div class="ab-runtime">@_runtimeSec s</div>
@@ -61,8 +61,7 @@
     @if (State is null)
     {
         <div class="ab-loading">
-            <div class="ab-spin"></div>
-            <span>AI Runtime loading...</span>
+            <span>Nothing from the model yet. Start the Engine: this page fills in by itself after its first scan.</span>
         </div>
     }
     else
@@ -74,13 +73,13 @@
         <div class="ab-panel nf-panel">
             <div class="nf-hd">
                 <div>
-                    <div class="nf-title">📰 Фильтр новостей — влияние на сделки</div>
+                    <div class="nf-title">Фильтр новостей — влияние на сделки</div>
                     <div class="nf-sub">Сейчас режим <b>наблюдения</b>: бот <u>не блокирует</u> входы. Сравниваем «как было» и «как было бы без сделок в опасные новости».</div>
                 </div>
                 <div class="nf-status @(_shadowRecommend ? "nf-ok" : "nf-wait")">
                     @if (_shadowRecommend)
                     {
-                        <span class="nf-dot">🟢</span>
+                        <span class="nf-dot"></span>
                         <div>
                             <div class="nf-status-t">Можно усилить защиту</div>
                             <div class="nf-status-d">Фильтр показал пользу — позже можно включить жёсткий режим</div>
@@ -88,7 +87,7 @@
                     }
                     else if (_shadowActualN < 50)
                     {
-                        <span class="nf-dot">🟡</span>
+                        <span class="nf-dot"></span>
                         <div>
                             <div class="nf-status-t">Сбор статистики</div>
                             <div class="nf-status-d">Нужно ≥50 сделок (сейчас @_shadowActualN). Пока рано решать</div>
@@ -96,7 +95,7 @@
                     }
                     else
                     {
-                        <span class="nf-dot">🔴</span>
+                        <span class="nf-dot"></span>
                         <div>
                             <div class="nf-status-t">Пользы пока не видно</div>
                             <div class="nf-status-d">«Без новостных сделок» не лучше факта. Жёсткий фильтр не включаем</div>
@@ -126,7 +125,7 @@
                 </div>
                 <div class="nf-card">
                     <div class="nf-card-l">Разница (польза фильтра)</div>
-                    <div class="nf-card-v" style="color:@(_shadowDeltaPf>=0.15m?"#00ff9c":_shadowDeltaPf>=0?"#e2e8f0":"#ff6b6b")">
+                    <div class="nf-card-v" style="color:@(_shadowDeltaPf>=0.15m?"#1fc47f":_shadowDeltaPf>=0?"#e2e8f0":"#ff6b6b")">
                         @(_shadowDeltaPf>=0?"+":"")@_shadowDeltaPf.ToString("F2")
                     </div>
                     <div class="nf-card-h">цель пользы: от +0.15</div>
@@ -186,7 +185,7 @@
                                 <div class="nf-tape-top">
                                     <span class="nf-tape-vec">@n.VecIcon</span>
                                     <span class="nf-tape-cat">@n.CategoryLabel</span>
-                                    <span class="nf-tape-impact" title="Impact 1-5">⚡ @n.ImpactStars/5</span>
+                                    <span class="nf-tape-impact" title="Impact 1-5">@n.ImpactStars/5</span>
                                     <span class="nf-tape-sent" title="Sentiment -1..+1">@n.SentimentLabel</span>
                                     <span class="nf-tape-time" title="@n.UtcLabel">@n.TimeAgo</span>
                                     @if (!string.IsNullOrEmpty(n.Source))
@@ -248,7 +247,7 @@
                 <div class="ab-panel">
                     <div class="ab-panel-hd">
                         <span class="ab-panel-title">
-                            ⚡ LIVE NEURONS
+                            LIVE NEURONS
                             <span class="ab-count-badge">@BrainSymbols.Count symbols</span>
                         </span>
                         <div class="ab-filter-row">
@@ -286,7 +285,7 @@
                                         <button class="ab-pin @(pinned?"ab-pin-on":"")"
                                                 @onclick="() => TogglePin(item.Symbol)"
                                                 @onclick:stopPropagation>
-                                            📌
+                                            
                                         </button>
                                         <button class="ab-expand-btn @(expanded?"ab-exp-on":"")"
                                                 @onclick="() => ToggleExpand(item.Symbol)">
@@ -373,7 +372,7 @@
                         @if (!BrainSymbols.Any())
                         {
                             <div class="ab-empty">
-                                <div style="font-size:40px">🔮</div>
+                                <div style="font-size:40px"></div>
                                 <div>AI Brain warming up...</div>
                                 <div class="ab-dim">Data appears as bot processes market states</div>
                             </div>
@@ -389,7 +388,7 @@
                 <!-- AI PERFORMANCE LEADERBOARD -->
                 <div class="ab-panel">
                     <div class="ab-panel-hd">
-                        <span class="ab-panel-title">🏆 PERFORMANCE</span>
+                        <span class="ab-panel-title">PERFORMANCE</span>
                         <span class="ab-dim" style="font-size:11px">≥20 trades</span>
                     </div>
 
@@ -433,7 +432,7 @@
                 <!-- TRADES -->
                 <div class="ab-panel">
                     <div class="ab-panel-hd">
-                        <span class="ab-panel-title">📈 RECENT TRADES</span>
+                        <span class="ab-panel-title">RECENT TRADES</span>
                         <span class="ab-badge @(_totalWins > _totalLosses ? "ab-badge-ok" : "ab-badge-err")">
                             @_winRatePct% WR
                         </span>
@@ -486,32 +485,32 @@
 
 <style>
 :root {
-    --bg:#06080f; --bg2:rgba(10,16,26,.88); --bg3:rgba(16,24,40,.92); --bdr:rgba(0,255,156,.12);
-    --grn:#00ff9c; --red:#ff4d6a; --acc:#00d4ff; --yel:#fbbf24;
-    --txt:#e8f4ff; --dim:#5a7a96;
-    --mono:'JetBrains Mono','Fira Code',ui-monospace,monospace;
-    --hot:#ff8a3d; --think:#c084fc; --watch:#38bdf8; --idle:#334155;
-    --glass:rgba(8,14,24,.72); --glow-g:0 0 20px rgba(0,255,156,.15); --glow-a:0 0 18px rgba(0,212,255,.18);
+    --bg:#0b0d10; --bg2:#13161b; --bg3:#191d23; --bdr:#222831;
+    --grn:#1fc47f; --red:#f0465a; --acc:#4ea3ff; --yel:#e5a93a;
+    --txt:#e8ecf1; --dim:#8c96a4;
+    --mono:Inter,sans-serif;
+    --hot:#e5a93a; --think:#b9c1cc; --watch:#4ea3ff; --idle:#434c58;
+    --glass:#13161b; --glow-g:0 0 20px rgba(0,255,156,.15); --glow-a:0 0 18px rgba(0,212,255,.18);
 }
 html,body { background:var(--bg)!important; color:var(--txt); }
 .ab { font-family:'Inter','Segoe UI',sans-serif; background:var(--bg); min-height:100vh; padding-bottom:48px; }
 .abg{color:var(--grn)!important;} .abr{color:var(--red)!important;} .abb{color:var(--acc)!important;}
-.aby{color:var(--yel)!important;} .ab-dim{color:var(--dim)!important;} .mono{font-family:var(--mono)!important;}
+.aby{color:var(--yel)!important;} .ab-dim{color:var(--dim)!important;} .mono{font-variant-numeric:tabular-nums;}
 
 /* ── HEADER ──────────────────────────────────────────── */
-.ab-header { display:flex; align-items:center; justify-content:space-between; padding:16px 28px; background:linear-gradient(180deg,rgba(12,20,34,.95),rgba(8,12,20,.9)); border-bottom:1px solid rgba(0,212,255,.15); box-shadow:0 4px 24px rgba(0,0,0,.35); backdrop-filter:blur(12px); }
+.ab-header { display:flex; align-items:center; justify-content:space-between; padding:16px 28px; background:linear-gradient(180deg,rgba(12,20,34,.95),rgba(8,12,20,.9)); border-bottom:1px solid rgba(0,212,255,.15); box-shadow:0 4px 24px rgba(0,0,0,.35);  }
 .ab-logo { display:flex; align-items:center; gap:16px; }
 .ab-logo-icon { position:relative; width:44px; height:44px; display:flex; align-items:center; justify-content:center; font-size:24px; }
 .ab-pulse-ring { position:absolute; width:44px; height:44px; border-radius:50%; border:2px solid var(--acc); animation:neuron-ring 2s ease-out infinite; }
 .ab-pr2 { animation-delay:.7s; }
 @@keyframes neuron-ring { 0%{transform:scale(.8);opacity:.8;} 100%{transform:scale(1.8);opacity:0;} }
-.ab-title { font-family:var(--mono); font-size:18px; font-weight:800; letter-spacing:3px; color:var(--acc); text-shadow:0 0 18px rgba(0,212,255,.45); }
+.ab-title { font-variant-numeric:tabular-nums; font-size:18px; font-weight:800; letter-spacing:3px; color:var(--acc);  }
 .ab-sub { font-size:11px; color:var(--dim); margin-top:2px; }
 .ab-header-right { display:flex; align-items:center; gap:20px; }
 .ab-hstat { text-align:center; padding:6px 10px; border-radius:10px; background:rgba(0,212,255,.06); border:1px solid rgba(0,212,255,.12); }
-.ab-hv { font-family:var(--mono); font-size:20px; font-weight:700; }
+.ab-hv { font-variant-numeric:tabular-nums; font-size:20px; font-weight:700; }
 .ab-hl { font-size:10px; color:var(--dim); letter-spacing:1px; margin-top:1px; }
-.ab-runtime { font-family:var(--mono); font-size:16px; color:var(--dim); }
+.ab-runtime { font-variant-numeric:tabular-nums; font-size:16px; color:var(--dim); }
 
 /* ── LOADING ─────────────────────────────────────────── */
 .ab-loading { display:flex; align-items:center; gap:12px; padding:60px; color:var(--dim); }
@@ -526,7 +525,7 @@ html,body { background:var(--bg)!important; color:var(--txt); }
 .ab-right { display:flex; flex-direction:column; gap:12px; }
 
 /* ── PANEL ───────────────────────────────────────────── */
-.ab-panel { background:var(--glass); border:1px solid rgba(0,212,255,.14); border-radius:12px; overflow:hidden; box-shadow:var(--glow-a), inset 0 1px 0 rgba(255,255,255,.04); backdrop-filter:blur(10px); }
+.ab-panel { background:var(--glass); border:1px solid rgba(0,212,255,.14); border-radius:12px; overflow:hidden; box-shadow:var(--glow-a), inset 0 1px 0 rgba(255,255,255,.04);  }
 .ab-panel-hd { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--bdr); flex-wrap:wrap; gap:8px; }
 .ab-panel-title { font-size:11px; font-weight:700; letter-spacing:2px; color:var(--dim); text-transform:uppercase; display:flex; align-items:center; gap:8px; }
 .ab-count-badge { font-size:11px; font-weight:400; background:var(--bg3); border:1px solid var(--bdr); border-radius:12px; padding:1px 8px; color:var(--dim); }
@@ -559,7 +558,7 @@ html,body { background:var(--bg)!important; color:var(--txt); }
     content:''; position:absolute; top:0; left:0; right:0; height:2px;
     border-radius:2px 2px 0 0;
 }
-.ab-neuron.lvl-3::before { background:linear-gradient(90deg,var(--hot),#fbbf24); animation:shimmer 2s linear infinite; }
+.ab-neuron.lvl-3::before { background:linear-gradient(90deg,var(--hot),#e5a93a); animation:shimmer 2s linear infinite; }
 .ab-neuron.lvl-2::before { background:linear-gradient(90deg,var(--think),var(--acc)); }
 .ab-neuron.lvl-1::before { background:var(--acc); }
 .ab-neuron.lvl-0::before { background:var(--bdr); }
@@ -574,7 +573,7 @@ html,body { background:var(--bg)!important; color:var(--txt); }
 .ab-n-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
 .ab-n-left { display:flex; align-items:center; gap:6px; }
 .ab-n-right { display:flex; align-items:center; gap:4px; }
-.ab-n-sym { font-family:var(--mono); font-size:14px; font-weight:700; }
+.ab-n-sym { font-variant-numeric:tabular-nums; font-size:14px; font-weight:700; }
 .ab-n-tf { font-size:10px; color:var(--dim); background:var(--bg2); padding:1px 5px; border-radius:3px; }
 
 /* PULSE DOT */
@@ -601,17 +600,17 @@ html,body { background:var(--bg)!important; color:var(--txt); }
 /* POWER BAR */
 .ab-power-wrap { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
 .ab-power-bar { height:4px; border-radius:2px; transition:width .4s; }
-.ab-power-bar.lvl-3 { background:linear-gradient(90deg,var(--hot),#fbbf24); box-shadow:0 0 4px var(--hot); }
+.ab-power-bar.lvl-3 { background:linear-gradient(90deg,var(--hot),#e5a93a); box-shadow:0 0 4px var(--hot); }
 .ab-power-bar.lvl-2 { background:var(--think); }
 .ab-power-bar.lvl-1 { background:var(--acc); }
 .ab-power-bar.lvl-0 { background:var(--dim); }
-.ab-power-val { font-family:var(--mono); font-size:10px; color:var(--dim); min-width:28px; }
+.ab-power-val { font-variant-numeric:tabular-nums; font-size:10px; color:var(--dim); min-width:28px; }
 
 /* METRICS */
 .ab-n-metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
 .ab-nm { display:flex; flex-direction:column; gap:1px; }
 .ab-nm-l { font-size:9px; color:var(--dim); letter-spacing:1px; text-transform:uppercase; }
-.ab-nm-v { font-family:var(--mono); font-size:12px; font-weight:600; }
+.ab-nm-v { font-variant-numeric:tabular-nums; font-size:12px; font-weight:600; }
 
 /* REASON TAG */
 .ab-reason-tag { margin-top:6px; display:inline-block; font-size:10px; background:rgba(59,130,246,.1); border:1px solid rgba(59,130,246,.2); color:var(--acc); padding:1px 7px; border-radius:10px; }
@@ -620,13 +619,13 @@ html,body { background:var(--bg)!important; color:var(--txt); }
 .ab-tf-list { margin-top:8px; border-top:1px solid var(--bdr); padding-top:8px; display:flex; flex-direction:column; gap:4px; }
 .ab-tf-row { display:flex; align-items:center; gap:6px; font-size:11px; padding:3px 0; }
 .ab-tf-strong { background:rgba(255,255,255,.03); border-radius:4px; padding:3px 4px; }
-.ab-tf-name { min-width:30px; color:var(--dim); font-family:var(--mono); }
+.ab-tf-name { min-width:30px; color:var(--dim); font-variant-numeric:tabular-nums; }
 .ab-tf-badge { font-size:9px; background:var(--acc); color:#fff; padding:0 4px; border-radius:3px; font-weight:700; }
 .ab-tf-bar-wrap { flex:1; height:3px; background:var(--bg2); border-radius:2px; overflow:hidden; }
 .ab-tf-bar { height:100%; border-radius:2px; }
 .ab-tf-bar.lvl-3 { background:var(--hot); } .ab-tf-bar.lvl-2 { background:var(--think); }
 .ab-tf-bar.lvl-1 { background:var(--acc); } .ab-tf-bar.lvl-0 { background:var(--dim); }
-.ab-tf-conf,.ab-tf-slope { font-family:var(--mono); font-size:11px; min-width:36px; text-align:right; }
+.ab-tf-conf,.ab-tf-slope { font-variant-numeric:tabular-nums; font-size:11px; min-width:36px; text-align:right; }
 
 /* ── RIGHT PANELS ────────────────────────────────────── */
 .ab-badge { font-size:11px; padding:2px 8px; border-radius:10px; border:1px solid var(--bdr); }
@@ -637,11 +636,11 @@ html,body { background:var(--bg)!important; color:var(--txt); }
 .ab-lb-row { display:flex; align-items:center; gap:8px; padding:7px 16px; border-bottom:1px solid rgba(30,37,53,.5); cursor:pointer; transition:background .1s; font-size:13px; }
 .ab-lb-row:hover { background:var(--bg3); }
 .ab-lb-row:last-child { border-bottom:none; }
-.ab-lb-sym { font-family:var(--mono); font-weight:700; min-width:72px; color:var(--acc); }
+.ab-lb-sym { font-variant-numeric:tabular-nums; font-weight:700; min-width:72px; color:var(--acc); }
 .ab-lb-bar-wrap { flex:1; height:5px; background:var(--bdr); border-radius:3px; overflow:hidden; }
 .ab-lb-bar { height:100%; border-radius:3px; transition:width .5s; }
 .ab-lb-bar.abg { background:var(--grn); } .ab-lb-bar.aby { background:var(--yel); } .ab-lb-bar.abr { background:var(--red); }
-.ab-lb-wr { font-family:var(--mono); font-weight:700; font-size:13px; min-width:40px; text-align:right; }
+.ab-lb-wr { font-variant-numeric:tabular-nums; font-weight:700; font-size:13px; min-width:40px; text-align:right; }
 .ab-lb-t { font-size:11px; min-width:24px; text-align:right; }
 
 /* WIN/LOSS BAR */
@@ -655,14 +654,14 @@ html,body { background:var(--bg)!important; color:var(--txt); }
 .ab-trade-row { display:flex; align-items:center; gap:8px; padding:7px 16px; border-bottom:1px solid rgba(30,37,53,.5); font-size:12px; }
 .ab-trade-row:last-child { border-bottom:none; }
 .ab-tr-left { display:flex; align-items:center; gap:6px; min-width:80px; }
-.ab-tr-sym { font-family:var(--mono); font-weight:700; font-size:13px; }
+.ab-tr-sym { font-variant-numeric:tabular-nums; font-weight:700; font-size:13px; }
 .ab-tr-side { font-size:10px; font-weight:700; padding:1px 5px; border-radius:3px; }
 .tr-l { background:rgba(34,197,94,.12); color:var(--grn); }
 .tr-s { background:rgba(239,68,68,.12); color:var(--red); }
 .ab-tr-mid { flex:1; display:flex; flex-direction:column; gap:1px; }
-.ab-tr-time { font-family:var(--mono); font-size:11px; }
+.ab-tr-time { font-variant-numeric:tabular-nums; font-size:11px; }
 .ab-tr-regime { font-size:10px; }
-.ab-tr-pnl { font-family:var(--mono); font-weight:700; font-size:13px; }
+.ab-tr-pnl { font-variant-numeric:tabular-nums; font-weight:700; font-size:13px; }
 .ab-live-dot { width:7px; height:7px; border-radius:50%; background:var(--grn); box-shadow:0 0 6px var(--grn); animation:dot-pulse .8s infinite; flex-shrink:0; }
 
 /* REGIME */
@@ -671,7 +670,7 @@ html,body { background:var(--bg)!important; color:var(--txt); }
 @@media(max-width:1100px){.ab-body{grid-template-columns:1fr;}.ab-neurons-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));}}
 @@media(max-width:700px){.ab-header{flex-direction:column;gap:12px;}.ab-header-right{flex-wrap:wrap;gap:12px;}}
 
-.nf-panel{margin:12px 16px;border:1px solid rgba(0,212,255,.28);background:rgba(0,16,32,.65);backdrop-filter:blur(10px);border-radius:14px;padding:16px 18px;}
+.nf-panel{margin:12px 16px;border:1px solid rgba(0,212,255,.28);background:rgba(0,16,32,.65);border-radius:14px;padding:16px 18px;}
 .nf-hd{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
 .nf-title{font-size:15px;font-weight:700;color:#e8f4ff;}
 .nf-sub{margin-top:6px;font-size:12.5px;line-height:1.45;color:#9bb0c4;max-width:560px;}
@@ -704,8 +703,8 @@ html,body { background:var(--bg)!important; color:var(--txt); }
 .nf-tape-empty{font-size:12px;color:#8b9bb0;padding:8px 0;}
 .nf-tape-list{display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;}
 .nf-tape-item{padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06);}
-.nf-tape-item.nf-bull{border-left:3px solid #22c55e;}
-.nf-tape-item.nf-bear{border-left:3px solid #ef4444;}
+.nf-tape-item.nf-bull{border-left:3px solid #1fc47f;}
+.nf-tape-item.nf-bear{border-left:3px solid #f0465a;}
 .nf-tape-item.nf-neu{border-left:3px solid #64748b;}
 .nf-tape-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;color:#8b9bb0;margin-bottom:4px;}
 .nf-tape-cat{padding:1px 7px;border-radius:999px;background:rgba(0,212,255,.12);color:#7dd3fc;font-weight:600;}
@@ -715,10 +714,10 @@ html,body { background:var(--bg)!important; color:var(--txt); }
 .nf-tape-src{opacity:.85;}
 
 
-.nf-tape-impact{padding:1px 6px;border-radius:999px;background:rgba(251,191,36,.12);color:#fbbf24;font-weight:600;}
+.nf-tape-impact{padding:1px 6px;border-radius:999px;background:rgba(251,191,36,.12);color:#e5a93a;font-weight:600;}
 .nf-tape-sent{font-variant-numeric:tabular-nums;color:#a8b8c8;}
 .nf-tape-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;font-size:11px;color:#7a8a9c;}
-.nf-tape-link{color:#38bdf8;text-decoration:none;}
+.nf-tape-link{color:#4ea3ff;text-decoration:none;}
 .nf-tape-link:hover{text-decoration:underline;}
 
 </style>
@@ -731,7 +730,7 @@ html,body { background:var(--bg)!important; color:var(--txt); }
     HashSet<string> ExpandedSymbols = new();
 
     string _brainFilter = "All";
-    readonly string[] _brainFilters = { "All", "🔥 Hot", "💭 Thinking", "👁 Watching", "📌 Pinned" };
+    readonly string[] _brainFilters = { "All", "Hot", "Thinking", "Watching", "Pinned" };
 
     int _hotCount, _thinkingCount, _watchCount, _totalWins, _totalLosses, _winRatePct;
     int _runtimeSec;
@@ -752,19 +751,19 @@ html,body { background:var(--bg)!important; color:var(--txt); }
 
     IEnumerable<BrainSymbolGroup> FilteredNeurons => _brainFilter switch
     {
-        "🔥 Hot"       => BrainSymbols.Where(x => NeuronLevel(NeuronPower(x.Strongest)) == 3),
-        "💭 Thinking"  => BrainSymbols.Where(x => NeuronLevel(NeuronPower(x.Strongest)) == 2),
-        "👁 Watching"  => BrainSymbols.Where(x => NeuronLevel(NeuronPower(x.Strongest)) == 1),
-        "📌 Pinned"    => BrainSymbols.Where(x => IsPinned(x.Symbol)),
+        "Hot"       => BrainSymbols.Where(x => NeuronLevel(NeuronPower(x.Strongest)) == 3),
+        "Thinking"  => BrainSymbols.Where(x => NeuronLevel(NeuronPower(x.Strongest)) == 2),
+        "Watching"  => BrainSymbols.Where(x => NeuronLevel(NeuronPower(x.Strongest)) == 1),
+        "Pinned"    => BrainSymbols.Where(x => IsPinned(x.Symbol)),
         _              => BrainSymbols
     };
 
     string StatusLabel(int lvl) => lvl switch
     {
-        3 => "🔥 ACTIVE",
-        2 => "💭 THINKING",
-        1 => "👁 WATCHING",
-        _ => "😴 SLEEPING"
+        3 => "ACTIVE",
+        2 => "THINKING",
+        1 => "WATCHING",
+        _ => "SLEEPING"
     };
 
     protected override void OnInitialized()
@@ -950,8 +949,8 @@ html,body { background:var(--bg)!important; color:var(--txt); }
                         : age.TotalHours < 24 ? $"{(int)age.TotalHours}ч назад"
                         : $"{(int)age.TotalDays}д назад";
 
-                    string vecIcon = vector.Contains("Bull", StringComparison.OrdinalIgnoreCase) ? "🟢↑"
-                        : vector.Contains("Bear", StringComparison.OrdinalIgnoreCase) ? "🔴↓" : "⚪";
+                    string vecIcon = vector.Contains("Bull", StringComparison.OrdinalIgnoreCase) ? "↑"
+                        : vector.Contains("Bear", StringComparison.OrdinalIgnoreCase) ? "↓" : "⚪";
                     string catLabel = cat switch
                     {
                         "MacroHigh" => "МАКРО",

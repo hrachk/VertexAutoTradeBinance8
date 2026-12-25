@@ -1,0 +1,13 @@
+/* Pages written before the common design: same flat panels, one typeface, no glow, no idle motion. */
+:is(.st-root, .p-root, .ab, .vnh, .hx-root, .vxl, .dash, .api-page, .st) { background: transparent !important; font-family: Inter, "Segoe UI", system-ui, sans-serif !important; font-variant-numeric: tabular-nums; }
+:is(.st-root, .p-root, .ab, .vnh, .hx-root, .vxl, .dash, .api-page, .st, .auth-card) :is(div, section, article, button, a, span, h1, h2, h3, input, select, code, pre) { box-shadow: none !important; text-shadow: none !important; letter-spacing: 0 !important; }
+:is(.st-root, .p-root, .ab, .vnh, .hx-root, .vxl, .dash, .st) :is(div, span, a, button, h1, h2, h3, h4, th, label, p) { text-transform: none !important; }
+:is(.st-root, .ab, .vnh, .vxl, .dash) *:not([class*="spin"]):not([class*="load"]) { animation: none !important; }
+:is(.st-kpi, .ab-card, .ab-hs, .vnh-card, .vnh-panel, .vnh-hd, .vnh-brand, .vnh-top, .vnh-why, .vnh-feed, .vnh-kpi, .vnh-side > div, .vxl-stat, .vxl-kpi, .vxl-empty, .hx-hero, .hx-card, .hx-side, .hx-nav, .dash-card, .dash-info, .api-card, .auth-card, .ab-header) { background: var(--vx-panel) !important; border: 1px solid var(--vx-line) !important; border-radius: 8px !important; }
+:is(.st-root, .p-root, .ab, .vnh, .hx-root, .vxl, .dash, .st) :is(small, [class*="-lab"], [class*="-lbl"], [class*="-sub"]) { font-size: max(12px, .85em); }
+:is(.st-root, .p-root, .vnh, .dash) { max-width: 1320px; margin: 0 auto; }
+.auth-card button[type="submit"], .auth-btn, .auth-oauth button { background: #4ea3ff !important; color: #06101c !important; border-radius: 6px !important; }
+.st-kpi-value { font-family: inherit !important; font-size: 19px !important; } .ph-kpi-l { font-size: 12px !important; color: var(--vx-muted) !important; }
+.hx-step { background: var(--vx-ice) !important; color: #06101c !important; } .hx-root pre, .hx-root code { background: var(--vx-bg) !important; color: var(--vx-text) !important; }
+.dash .dash-info, .dash [class*="banner"], .dash [class*="notice"] { background: var(--vx-panel) !important; }
+.mc-chart td { padding: 0 !important; border: 0 !important; }

@@ -70,7 +70,7 @@
         @* Pages wait for the session: opened directly, they used to see "not signed in" and jump to the login page. *@
         @if (_ready && Auth.IsAuthenticated)
         {
-            @if (!IsMarketRoute) { <AccountStrip /> }
+            @if (!IsMarketRoute && here != "/overview") { <AccountStrip /> }
             @Body
         }
     </article>
@@ -81,6 +81,7 @@
 <link rel="stylesheet" href="/css/vx-pro.css?v=2" />
 <link rel="stylesheet" href="/css/market.css?v=1" />
 <link rel="stylesheet" href="/css/vx-shell.css?v=1" />
+<link rel="stylesheet" href="/css/vx-pages.css?v=1" />
 
 @inject Microsoft.JSInterop.IJSRuntime JS
 @inject VertexAutoTradeBinance8.Web.Services.StrategyModeFileService StrategyModeService
@@ -91,8 +92,8 @@
     private sealed record PageLink(string Href, string Title, string Hint);
     private sealed record Section(string Title, params PageLink[] Pages);
 
-    // Similar pages share one section. /positions/grid, /ai-pulse and /settings/engine still open by address,
-    // but Multi chart, AI dashboard and Settings already do their work.
+    // Similar pages share one section. /ai-pulse and /settings/engine still open by address,
+    // but AI dashboard and Settings already do their work.
     private static readonly Section[] Sections =
     [
         new("Home", new PageLink("/overview", "Home", "")),

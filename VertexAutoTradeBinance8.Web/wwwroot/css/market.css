@@ -91,7 +91,7 @@ body:has(.mx) .vertex-footer { display: none; }
 .mx-ctl { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--vx-line); flex-wrap: wrap; }
 .mx-ctl .mx-btn { height: 26px; background: none; border-color: transparent; } .mx-ctl .mx-btn:hover { background: var(--vx-hover); } .mx-ctl .mx-btn.on { background: color-mix(in srgb, var(--vx-ice) 12%, transparent); }
 .mx-tfs { display: flex; margin-right: 4px; } .mx-tfs button { height: 26px; padding: 0 8px; background: none; border: 0; border-radius: 5px; color: var(--vx-muted); font-size: 12.5px; } .mx-tfs button:hover { background: var(--vx-hover); color: var(--vx-text); } .mx-tfs button.on { color: var(--vx-text); background: var(--vx-panel-2); font-weight: 650; }
-@container (max-width: 860px) { .mx-tfs .minor:not(.on) { display: none; } }
+@container (max-width: 960px) { .mx-tfs .minor:not(.on) { display: none; } }
 .mx-canvas { position: relative; flex: 1; min-height: 0; } .mx-lwc { position: absolute; inset: 0; } .mx-lwc td { padding: 0 !important; border: 0 !important; }
 .mx-wait { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; text-align: center; padding: 20px; background: var(--vx-bg); } .mx-wait b { font-size: 15px; } .mx-wait p { margin-top: 6px; color: var(--vx-muted); max-width: 46ch; }
 .mx-pop { position: relative; } .mx-popback { position: fixed; inset: 0; z-index: 30; }

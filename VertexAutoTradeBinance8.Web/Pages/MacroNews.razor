@@ -60,12 +60,12 @@
                 <span class="vnh-m-v purple">@(_fg?.ToString() ?? "—")</span>
                 <span class="fg-lab">@(_fgLabel)</span>
             </div>
-            <svg class="vnh-spark" viewBox="0 0 120 28" preserveAspectRatio="none"><polyline fill="none" stroke="#c084fc" stroke-width="2.2" points="@_sparkPts"/></svg>
+            <svg class="vnh-spark" viewBox="0 0 120 28" preserveAspectRatio="none"><polyline fill="none" stroke="#b9c1cc" stroke-width="2.2" points="@_sparkPts"/></svg>
         </div>
         <div class="vnh-m">
             <div class="vnh-m-k">@T("sent24")</div>
             <div class="vnh-m-v @_sentCss">
-                @if (_sentPct >= 55) { <span class="ico-b">🐂</span> }
+                @if (_sentPct >= 55) { <span class="ico-b"></span> }
                 else if (_sentPct <= 45) { <span class="ico-r">▼</span> }
                 @_sentLabel @_sentPct%
             </div>
@@ -156,10 +156,10 @@
                     else
                     {
                         <svg viewBox="0 0 300 120" preserveAspectRatio="none" class="vnh-svg">
-                            <polyline fill="none" stroke="#22d3ee" stroke-width="2.2" points="@_lineActual"/>
-                            <polyline fill="none" stroke="#c084fc" stroke-width="2.2" stroke-dasharray="5 4" points="@_lineFilt"/>
-                            <circle cx="@_endX" cy="@_endYa" r="4" fill="#22d3ee"/>
-                            <circle cx="@_endX" cy="@_endYf" r="4" fill="#c084fc"/>
+                            <polyline fill="none" stroke="#4ea3ff" stroke-width="2.2" points="@_lineActual"/>
+                            <polyline fill="none" stroke="#b9c1cc" stroke-width="2.2" stroke-dasharray="5 4" points="@_lineFilt"/>
+                            <circle cx="@_endX" cy="@_endYa" r="4" fill="#4ea3ff"/>
+                            <circle cx="@_endX" cy="@_endYf" r="4" fill="#b9c1cc"/>
                         </svg>
                         <div class="vnh-y">100<br/>50<br/>0</div>
                     }
@@ -176,7 +176,7 @@
                 <div class="vnh-card-hd">POLICY SHADOW</div>
                 <div class="vnh-pol">
                     <div class="vnh-st">
-                        <div class="sh">🛡</div>
+                        <div class="sh"></div>
                         <div><div class="k">STATUS</div><div class="v on">@(_hard?"HARD":"ON")</div></div>
                     </div>
                     <div class="vnh-tog">
@@ -200,12 +200,12 @@
 </div>
 
 <style>
-.vnh{--bg:#0a0e17;--panel:#0f1623;--line:rgba(148,163,184,.12);--cyan:#22d3ee;--purple:#c084fc;--green:#34d399;--red:#f87171;--amber:#fbbf24;--text:#e2e8f0;--muted:#64748b;
+.vnh{--bg:#0b0d10;--panel:#13161b;--line:#222831;--cyan:#4ea3ff;--purple:#b9c1cc;--green:#1fc47f;--red:#f0465a;--amber:#e5a93a;--text:#e8ecf1;--muted:#8c96a4;
 padding:16px 18px 22px;color:var(--text);background:radial-gradient(900px 480px at 12% -8%,rgba(34,211,238,.07),transparent 55%),var(--bg);
 min-height:calc(100vh - 52px);font-family:Inter,system-ui,sans-serif}
 .vnh-hd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .vnh-brand{display:flex;gap:12px;align-items:center}
-.vnh-mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#22d3ee,#7c3aed);display:grid;place-items:center;font-weight:900;color:#0a0e17;box-shadow:0 0 24px rgba(34,211,238,.3)}
+.vnh-mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#4ea3ff,#7c3aed);display:grid;place-items:center;font-weight:900;color:#0a0e17;box-shadow:0 0 24px rgba(34,211,238,.3)}
 .vnh-name{font-weight:800;letter-spacing:.05em;font-size:15px}.vnh-name span{color:var(--cyan)}
 .vnh-sub{font-size:11px;color:var(--muted);margin-top:2px}
 .vnh-hd-r{display:flex;gap:8px;align-items:center}
@@ -231,7 +231,7 @@ min-height:calc(100vh - 52px);font-family:Inter,system-ui,sans-serif}
 .fg-lab{font-size:11px;font-weight:700;color:var(--purple);letter-spacing:.04em;text-transform:uppercase}
 .vnh-spark{width:100%;height:28px;margin-top:8px}
 .vnh-bar{height:8px;background:#1e293b;border-radius:99px;margin-top:12px;overflow:hidden}
-.vnh-bar>span{display:block;height:100%;background:linear-gradient(90deg,#34d399,#22d3ee,#a855f7);border-radius:99px}
+.vnh-bar>span{display:block;height:100%;background:linear-gradient(90deg,#1fc47f,#4ea3ff,#b9c1cc);border-radius:99px}
 .bang{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:6px;border-radius:6px;background:rgba(248,113,113,.2);color:var(--red);font-size:13px;font-weight:900;vertical-align:middle}
 .vnh-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .vnh-fk{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted)}

@@ -1819,6 +1819,7 @@
                 }
             }
             catch { /* sessionStorage unavailable or malformed — just keep the default selection */ }
+            if (AskedSymbol is { Length: > 4 and < 24 } asked && asked.All(char.IsLetterOrDigit)) PickSym(asked.ToUpperInvariant());
 
         }
 
@@ -4990,6 +4991,9 @@
 
 
     LiveConfirm? _confirm;
+
+    /// <summary>/market?sym=ETHUSDT opens that coin; links on Home and Signals use it.</summary>
+    [SupplyParameterFromQuery(Name = "sym")] public string? AskedSymbol { get; set; }
 
     /// <summary>Asks before a real order. Demo passes straight through; LIVE without an answer means no.</summary>
     async Task<bool> OkLive(string title, string yes, bool buy, params (string, string)[] lines)

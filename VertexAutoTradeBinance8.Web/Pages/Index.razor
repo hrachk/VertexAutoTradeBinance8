@@ -2,9 +2,5 @@
 @inject NavigationManager Nav
 
 @code {
-    protected override void OnInitialized()
-    {
-        // Live Dashboard duplicates Overview/Market — redirect to Market
-        Nav.NavigateTo("/market", replace: true);
-    }
+    protected override void OnInitialized() => Nav.NavigateTo("/overview", replace: true);
 }

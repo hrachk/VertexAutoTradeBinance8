@@ -101,7 +101,7 @@ else if (_activeTab == "trading")
         </div>
         <div class="st-kpi">
             <div class="st-kpi-label">Best Trade</div>
-            <div class="st-kpi-value st-up">+@_stats.BestTrade.ToString("F2")</div>
+            <div class="st-kpi-value @(_stats.BestTrade >= 0 ? "st-up" : "st-dn")">@_stats.BestTrade.ToString("+0.00;-0.00;0.00")</div>
         </div>
         <div class="st-kpi">
             <div class="st-kpi-label">Worst Trade</div>
@@ -144,14 +144,14 @@ else if (_activeTab == "trading")
             <!-- Cumulative PnL -->
             <div class="st-card" style="resize:vertical;overflow:auto;min-height:220px;">
                 <div class="st-card-hd">
-                    <span class="st-card-icon">📈</span>
+                    <span class="st-card-icon"></span>
                     <span class="st-card-title">Cumulative PnL</span>
                 </div>
                 <div class="st-chart-wrap">
                     @if (_cumulativePnl.Count > 0)
                     {
                         var isPos = _stats.NetPnl >= 0;
-                        var lineColor = isPos ? "#22c55e" : "#ef4444";
+                        var lineColor = isPos ? "#1fc47f" : "#f0465a";
                         var fillColor = isPos ? "rgba(34,197,94,.10)" : "rgba(239,68,68,.10)";
                         var pts = BuildCurvePts(_cumulativePnl, _svgW, _svgH);
                         var zeroY = PnlToY(0, _cumulativePnl, _svgH);
@@ -176,7 +176,7 @@ else if (_activeTab == "trading")
             <!-- Calendar heatmap — month-by-month like Binance -->
             <div class="st-card" style="resize:vertical;overflow:auto;min-height:180px;">
                 <div class="st-card-hd">
-                    <span class="st-card-icon">🗓</span>
+                    <span class="st-card-icon"></span>
                     <span class="st-card-title">Daily PnL Calendar</span>
                 </div>
                 <div class="st-calendar">
@@ -289,7 +289,7 @@ else if (_activeTab == "trading")
             <!-- By Symbol -->
             <div class="st-card" style="resize:vertical;overflow:auto;min-height:200px;">
                 <div class="st-card-hd">
-                    <span class="st-card-icon">🪙</span>
+                    <span class="st-card-icon"></span>
                     <span class="st-card-title">By Symbol</span>
                 </div>
                 <div class="st-sym-list">
@@ -316,7 +316,7 @@ else if (_activeTab == "trading")
             <!-- Close Reasons -->
             <div class="st-card" style="resize:vertical;overflow:auto;min-height:120px;">
                 <div class="st-card-hd">
-                    <span class="st-card-icon">🏁</span>
+                    <span class="st-card-icon"></span>
                     <span class="st-card-title">Close Reasons</span>
                 </div>
                 <div class="st-reason-list">
@@ -338,12 +338,12 @@ else if (_activeTab == "trading")
             <!-- Trade Log -->
             <div class="st-card st-card-log" style="resize:vertical;overflow:hidden;min-height:260px;">
                 <div class="st-card-hd" style="flex-wrap:wrap;gap:10px;">
-                    <span class="st-card-icon">📋</span>
+                    <span class="st-card-icon"></span>
                     <span class="st-card-title">
                         Trade Log
                         <span class="st-badge">@SortedTrades.Count()</span>
                         @if (_trades.Count != SortedTrades.Count()) {
-                            <span class="st-badge" style="background:rgba(245,158,11,.15);color:#fbbf24;border-color:rgba(245,158,11,.3);">
+                            <span class="st-badge" style="background:rgba(245,158,11,.15);color:#e5a93a;border-color:rgba(245,158,11,.3);">
                                 of @_trades.Count
                             </span>
                         }
@@ -479,7 +479,7 @@ else if (_activeTab == "dca")
             <!-- DCA Cumulative chart -->
             <div class="st-card" style="resize:vertical;overflow:auto;min-height:220px;">
                 <div class="st-card-hd">
-                    <span class="st-card-icon">📊</span>
+                    <span class="st-card-icon"></span>
                     <span class="st-card-title">
                         Cumulative Invested
                         <div class="dca-legend">
@@ -515,7 +515,7 @@ else if (_activeTab == "dca")
             <!-- Periodic Report -->
             <div class="st-card" style="resize:vertical;overflow:auto;min-height:220px;">
                 <div class="st-card-hd">
-                    <span class="st-card-icon">📅</span>
+                    <span class="st-card-icon"></span>
                     <span class="st-card-title">
                         Periodic Report
                         <div class="dca-period-tabs">
@@ -553,7 +553,7 @@ else if (_activeTab == "dca")
             <!-- DCA By Symbol -->
             <div class="st-card" style="resize:vertical;overflow:auto;min-height:180px;">
                 <div class="st-card-hd">
-                    <span class="st-card-icon">🪙</span>
+                    <span class="st-card-icon"></span>
                     <span class="st-card-title">By Symbol</span>
                 </div>
                 <div class="st-sym-list">
@@ -585,7 +585,7 @@ else if (_activeTab == "dca")
             <!-- Purchase Log -->
             <div class="st-card st-card-log" style="resize:vertical;overflow:hidden;min-height:260px;">
                 <div class="st-card-hd">
-                    <span class="st-card-icon">🛒</span>
+                    <span class="st-card-icon"></span>
                     <span class="st-card-title">
                         Purchase Log
                         <span class="st-badge">@_dcaPurchases.Count</span>
@@ -622,21 +622,21 @@ else if (_activeTab == "dca")
 <style>
 /* ── TOKENS ──────────────────────────────────────────────────────── */
 :root {
-    --st-bg:   #04060e;
-    --st-bg2:  #080d1a;
-    --st-bg3:  #0c1220;
-    --st-bg4:  #111827;
-    --st-bdr:  #1a2840;
-    --st-bdr2: #223050;
-    --st-acc:  #3b82f6;
-    --st-acc2: #1d4ed8;
-    --st-cyan: #22d3ee;
-    --st-dim:  #475569;
-    --st-dim2: #334155;
-    --st-t2:   #94a3b8;
-    --st-txt:  #e2e8f0;
-    --st-up:   #10b981;
-    --st-dn:   #ef4444;
+    --st-bg:   #0b0d10;
+    --st-bg2:  #13161b;
+    --st-bg3:  #191d23;
+    --st-bg4:  #1e232a;
+    --st-bdr:  #222831;
+    --st-bdr2: #2c333d;
+    --st-acc:  #4ea3ff;
+    --st-acc2: #2f86e6;
+    --st-cyan: #4ea3ff;
+    --st-dim:  #8c96a4;
+    --st-dim2: #5e6875;
+    --st-t2:   #b9c1cc;
+    --st-txt:  #e8ecf1;
+    --st-up:   #1fc47f;
+    --st-dn:   #f0465a;
     --st-up2:  rgba(16,185,129,.12);
     --st-dn2:  rgba(239,68,68,.12);
 }
@@ -681,7 +681,7 @@ else if (_activeTab == "dca")
     padding: 3px 10px;
     border-radius: 20px;
 }
-.st-mode-live { background: rgba(16,185,129,.14); color: #10b981; border: 1px solid rgba(16,185,129,.3); }
+.st-mode-live { background: rgba(16,185,129,.14); color: #1fc47f; border: 1px solid rgba(16,185,129,.3); }
 .st-mode-demo { background: rgba(234,179,8,.12);  color: #eab308; border: 1px solid rgba(234,179,8,.3); }
 
 .st-header-right {
@@ -783,10 +783,10 @@ else if (_activeTab == "dca")
     border-color: rgba(59,130,246,.45) !important;
     color: #60a5fa !important;
 }
-.st-fchip-l.st-fchip-on  { background: rgba(16,185,129,.1) !important; border-color: rgba(16,185,129,.4) !important; color: #34d399 !important; }
-.st-fchip-s.st-fchip-on  { background: rgba(239,68,68,.1) !important;  border-color: rgba(239,68,68,.4) !important;  color: #f87171 !important; }
-.st-fchip-w.st-fchip-on  { background: rgba(16,185,129,.1) !important; border-color: rgba(16,185,129,.4) !important; color: #34d399 !important; }
-.st-fchip-l2.st-fchip-on { background: rgba(239,68,68,.1) !important;  border-color: rgba(239,68,68,.4) !important;  color: #f87171 !important; }
+.st-fchip-l.st-fchip-on  { background: rgba(16,185,129,.1) !important; border-color: rgba(16,185,129,.4) !important; color: #1fc47f !important; }
+.st-fchip-s.st-fchip-on  { background: rgba(239,68,68,.1) !important;  border-color: rgba(239,68,68,.4) !important;  color: #f0465a !important; }
+.st-fchip-w.st-fchip-on  { background: rgba(16,185,129,.1) !important; border-color: rgba(16,185,129,.4) !important; color: #1fc47f !important; }
+.st-fchip-l2.st-fchip-on { background: rgba(239,68,68,.1) !important;  border-color: rgba(239,68,68,.4) !important;  color: #f0465a !important; }
 
 /* ── ADDITIONAL KPI ────────────────────────────────────────────────── */
 .st-kpi-row { flex-wrap: wrap; }
@@ -836,7 +836,7 @@ else if (_activeTab == "dca")
 .st-kpi-unit { font-size: 11px; font-weight: 600; opacity: .55; }
 .st-up  { color: var(--st-up)  !important; }
 .st-dn  { color: var(--st-dn)  !important; }
-.st-mono { font-family: monospace; }
+.st-mono { font-variant-numeric:tabular-nums; }
 
 /* ── BODY GRID ────────────────────────────────────────────────────── */
 .st-body {
@@ -937,7 +937,7 @@ else if (_activeTab == "dca")
 .st-cal-mtotal {
     font-size: 10px;
     font-weight: 700;
-    font-family: monospace;
+    font-variant-numeric:tabular-nums;
 }
 /* Grid: 7 equal columns — cells scale with card width automatically */
 .st-cal-grid {
@@ -993,7 +993,7 @@ else if (_activeTab == "dca")
     font-weight: 800;
     line-height: 1.1;
     letter-spacing: -.2px;
-    font-family: monospace;
+    font-variant-numeric:tabular-nums;
     white-space: nowrap;
 }
 .st-cal-pos { color: rgba(255,255,255,.95); }
@@ -1003,19 +1003,19 @@ else if (_activeTab == "dca")
 .st-split-row { display: flex; }
 .st-split-side { flex: 1; text-align: center; padding: 10px 8px; }
 .st-split-label { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; color: var(--st-dim); margin-bottom: 8px; }
-.st-split-val  { font-size: 24px; font-weight: 800; font-family: monospace; }
+.st-split-val  { font-size: 24px; font-weight: 800; font-variant-numeric:tabular-nums; }
 .st-split-meta, .st-split-wr { font-size: 12px; color: var(--st-dim); margin-top: 5px; }
 .st-split-divider { width: 1px; background: var(--st-bdr); margin: 6px 0; }
 
 /* ── BY SYMBOL ────────────────────────────────────────────────────── */
 .st-sym-list { display: flex; flex-direction: column; gap: 9px; }
 .st-sym-row  { display: flex; align-items: center; gap: 10px; }
-.st-sym-name { font-size: 12px; font-weight: 700; font-family: monospace; width: 86px; flex-shrink: 0; color: var(--st-txt); }
+.st-sym-name { font-size: 12px; font-weight: 700; font-variant-numeric:tabular-nums; width: 86px; flex-shrink: 0; color: var(--st-txt); }
 .st-sym-bar-wrap { flex: 1; height: 5px; background: rgba(255,255,255,.05); border-radius: 3px; overflow: hidden; }
 .st-sym-bar  { height: 100%; border-radius: 3px; transition: width .4s cubic-bezier(.4,0,.2,1); }
-.st-bar-pos  { background: linear-gradient(90deg, #10b981, #34d399); }
-.st-bar-neg  { background: linear-gradient(90deg, #ef4444, #f87171); }
-.st-sym-pnl  { font-size: 13px; font-weight: 700; font-family: monospace; width: 76px; text-align: right; flex-shrink: 0; }
+.st-bar-pos  { background: linear-gradient(90deg, #1fc47f, #1fc47f); }
+.st-bar-neg  { background: linear-gradient(90deg, #f0465a, #f0465a); }
+.st-sym-pnl  { font-size: 13px; font-weight: 700; font-variant-numeric:tabular-nums; width: 76px; text-align: right; flex-shrink: 0; }
 .st-sym-cnt  { font-size: 10px; color: var(--st-dim); width: 36px; text-align: right; flex-shrink: 0; }
 
 /* ── CLOSE REASONS ────────────────────────────────────────────────── */
@@ -1024,7 +1024,7 @@ else if (_activeTab == "dca")
 .st-reason-lbl  { width: 72px; font-size: 12px; font-weight: 600; color: var(--st-txt); flex-shrink: 0; }
 .st-reason-bar-wrap { flex: 1; height: 5px; background: rgba(255,255,255,.05); border-radius: 3px; overflow: hidden; }
 .st-reason-bar  { height: 100%; background: var(--st-acc); border-radius: 3px; transition: width .4s; }
-.st-reason-cnt  { font-size: 12px; color: var(--st-t2); font-family: monospace; font-weight: 700; width: 32px; text-align: right; flex-shrink: 0; }
+.st-reason-cnt  { font-size: 12px; color: var(--st-t2); font-variant-numeric:tabular-nums; font-weight: 700; width: 32px; text-align: right; flex-shrink: 0; }
 .st-reason-pct  { font-size: 10px; color: var(--st-dim); width: 32px; text-align: right; flex-shrink: 0; }
 
 /* ── TRADE LOG ────────────────────────────────────────────────────── */
@@ -1078,8 +1078,8 @@ else if (_activeTab == "dca")
     white-space: nowrap;
     letter-spacing: .3px;
 }
-.st-pill-sl  { background: rgba(239,68,68,.14);  color: #f87171; }
-.st-pill-tp  { background: rgba(16,185,129,.14);  color: #34d399; }
+.st-pill-sl  { background: rgba(239,68,68,.14);  color: #f0465a; }
+.st-pill-tp  { background: rgba(16,185,129,.14);  color: #1fc47f; }
 .st-pill-man { background: rgba(59,130,246,.14);  color: #60a5fa; }
 .st-pill-def { background: rgba(148,163,184,.08); color: #94a3b8; }
 
@@ -1099,8 +1099,8 @@ else if (_activeTab == "dca")
 .dca-banner-val   { font-size: 14px; font-weight: 700; color: var(--st-txt); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .dca-freq-badge   { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; padding: 3px 10px; border-radius: 20px; }
 .dca-freq-daily   { background: rgba(59,130,246,.14); color: #60a5fa; border: 1px solid rgba(59,130,246,.3); }
-.dca-freq-weekly  { background: rgba(168,85,247,.14); color: #c084fc; border: 1px solid rgba(168,85,247,.3); }
-.dca-freq-monthly { background: rgba(245,158,11,.12); color: #fbbf24; border: 1px solid rgba(245,158,11,.3); }
+.dca-freq-weekly  { background: rgba(168,85,247,.14); color: #b9c1cc; border: 1px solid rgba(168,85,247,.3); }
+.dca-freq-monthly { background: rgba(245,158,11,.12); color: #e5a93a; border: 1px solid rgba(245,158,11,.3); }
 .dca-chip {
     display: inline-block;
     background: rgba(37,99,235,.15);
@@ -1110,7 +1110,7 @@ else if (_activeTab == "dca")
     padding: 2px 8px;
     font-size: 11px;
     font-weight: 700;
-    font-family: monospace;
+    font-variant-numeric:tabular-nums;
 }
 .dca-chip-sm { font-size: 10px; padding: 1px 6px; margin-right: 3px; }
 .dca-legend      { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
@@ -1186,8 +1186,8 @@ else if (_activeTab == "dca")
     static readonly Dictionary<string, string> _symColors = new()
     {
         ["BTCUSDT"] = "#f59e0b", ["ETHUSDT"] = "#60a5fa",
-        ["SOLUSDT"] = "#a78bfa", ["BNBUSDT"]  = "#fbbf24",
-        ["XRPUSDT"] = "#34d399", ["ADAUSDT"]  = "#22d3ee",
+        ["SOLUSDT"] = "#a78bfa", ["BNBUSDT"]  = "#e5a93a",
+        ["XRPUSDT"] = "#1fc47f", ["ADAUSDT"]  = "#4ea3ff",
     };
     string SymbolColor(string sym) => _symColors.TryGetValue(sym, out var c) ? c : "#64748b";
 
@@ -1195,17 +1195,7 @@ else if (_activeTab == "dca")
 
     protected override async Task OnInitializedAsync()
     {
-        try
-        {
-            var saved = await JS.InvokeAsync<string?>("localStorage.getItem", "vertexMarketState");
-            if (!string.IsNullOrEmpty(saved))
-            {
-                using var doc = System.Text.Json.JsonDocument.Parse(saved);
-                if (doc.RootElement.TryGetProperty("demoMode", out var dm))
-                    _demoMode = dm.GetBoolean();
-            }
-        }
-        catch { }
+        _demoMode = DemoAccount.DemoMode; // same account as the header shows
         SnapshotDcaConfig();
         await LoadData();
     }

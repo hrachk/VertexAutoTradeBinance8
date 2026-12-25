@@ -27,7 +27,7 @@
   {
     <div style="margin:12px 0;padding:12px 14px;border-radius:8px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.25);color:#7dd3fc;font-size:13px;">
       <div style="font-weight:700;margin-bottom:4px;">Ваш код подтверждения</div>
-      <div style="font-size:26px;font-weight:900;letter-spacing:8px;font-family:monospace;color:#38bdf8;">@_shownCode</div>
+      <div style="font-size:26px;font-weight:900;letter-spacing:8px;font-variant-numeric:tabular-nums;color:#4ea3ff;">@_shownCode</div>
       <div style="margin-top:6px;opacity:.85;font-size:11px;line-height:1.4;">
         Письмо не доставлено (SMTP не настроен или ошибка отправки).
         Введите код выше. Для реальной почты укажите Email:Provider в appsettings.web.json
@@ -79,14 +79,14 @@
 .code-inputs { display:flex; gap:8px; justify-content:center; margin:20px 0 16px; }
 .code-digit {
   width:44px; height:54px; text-align:center;
-  font-size:24px; font-weight:900; font-family:monospace;
+  font-size:24px; font-weight:900; font-variant-numeric:tabular-nums;
   background:#050a12; border:2px solid #1a2e44;
-  border-radius:8px; color:#38bdf8; outline:none;
+  border-radius:8px; color:#4ea3ff; outline:none;
 }
-.code-digit:focus { border-color:#3b82f6; background:#070f1c; }
+.code-digit:focus { border-color:#4ea3ff; background:#070f1c; }
 .code-digit:disabled { opacity:.5; }
 .auth-resend {
-  background:transparent; border:none; color:#3b82f6;
+  background:transparent; border:none; color:#4ea3ff;
   font-size:12px; cursor:pointer; text-decoration:underline; font-family:inherit;
 }
 .auth-resend:disabled { color:#334e68; cursor:not-allowed; text-decoration:none; }

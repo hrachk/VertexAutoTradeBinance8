@@ -10,487 +10,78 @@
 @inject VertexAutoTradeBinance8.Web.Services.Auth.AuthSessionService Auth
 @implements IDisposable
 
-<PageTitle>Signal Log — Vertex</PageTitle>
+<PageTitle>Signals — Vertex</PageTitle>
 
-<div class="sl">
+<div class="sn">
+    <header>
+        <h1>Signals</h1>
+        <p>Every setup the Engine found, and what happened to it. @(_all.Count == 0 ? "" : $"{_all.Count(r => r.Outcome == "Approved")} went to trading, {_all.Count(r => r.Outcome == "Blocked")} were stopped by a safety rule.")</p>
+    </header>
 
-    <!-- ═══ HEADER ══════════════════════════════════════════════ -->
-    <div class="sl-header">
-        <div class="sl-header-left">
-            <div class="sl-title">📡 SIGNAL LOG</div>
-            <div class="sl-sub">Every CORE / Mean-Reversion signal and what happened to it · refreshes every 5 s</div>
-        </div>
-        <div class="sl-header-stats">
-            <div class="sl-hs">
-                <div class="sl-hs-val">@_all.Count</div>
-                <div class="sl-hs-lab">TOTAL</div>
-            </div>
-            <div class="sl-hs sl-hs-up">
-                <div class="sl-hs-val">@_all.Count(r=>r.Side=="Buy")</div>
-                <div class="sl-hs-lab">LONG ▲</div>
-            </div>
-            <div class="sl-hs sl-hs-dn">
-                <div class="sl-hs-val">@_all.Count(r=>r.Side=="Sell")</div>
-                <div class="sl-hs-lab">SHORT ▼</div>
-            </div>
-            <div class="sl-hs sl-hs-up">
-                <div class="sl-hs-val">@_all.Count(r=>r.Outcome=="Approved")</div>
-                <div class="sl-hs-lab">APPROVED</div>
-            </div>
-            <div class="sl-hs sl-hs-dn">
-                <div class="sl-hs-val">@_all.Count(r=>r.Outcome=="Blocked")</div>
-                <div class="sl-hs-lab">BLOCKED</div>
-            </div>
-            <div class="sl-hs sl-hs-err">
-                <div class="sl-hs-val">@_execFail</div>
-                <div class="sl-hs-lab">EXEC FAIL</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══ TOOLBAR ═════════════════════════════════════════════ -->
-    <div class="sl-toolbar">
-        <div class="sl-chips">
-            @foreach (var f in _filters)
-            {
-                <button class="sl-chip @(_fKey==f.Key?"sl-chip-on":"")"
-                        @onclick="()=>{_fKey=f.Key;_symFilter=string.Empty;Refilter();}">
-                    @f.Label
-                    <span class="sl-chip-n">@f.N</span>
-                </button>
-            }
-        </div>
-        <div class="sl-tools">
-            <div class="sl-search-box">
-                <span>⌕</span>
-                <input class="sl-search" placeholder="Search symbol or reason..."
-                       value="@_q" @oninput="OnSearch" />
-                @if (!string.IsNullOrEmpty(_q) || !string.IsNullOrEmpty(_symFilter))
-                {
-                    <button class="sl-clear" @onclick="ClearSearch">✕</button>
-                }
-            </div>
-            <select class="sl-select" @onchange="OnSort">
-                <option value="time">Newest first</option>
-                <option value="conf">Highest confidence</option>
-                <option value="sym">By symbol</option>
-            </select>
-        </div>
-    </div>
-
-    <!-- ═══ BODY ═════════════════════════════════════════════════ -->
-    @if (!_all.Any())
+    @if (_all.Count == 0)
     {
-        <div class="sl-empty">
-            <div class="sl-empty-icon">📭</div>
-            <div class="sl-empty-title">No signals recorded yet</div>
-            <div class="sl-empty-sub">Blocked and failed signals appear here automatically as the bot runs</div>
-        </div>
+        <div class="sn-none"><b>No signals recorded yet.</b><p>They appear here by themselves while the Engine runs. If it runs and nothing comes for days, look at the strategy filters in <a href="/settings">Settings</a>.</p></div>
     }
     else
     {
-        <div class="sl-layout">
-
-            <!-- ── FEED ──────────────────────────── -->
-            <div class="sl-feed">
-
-                <!-- Symbol filter banner -->
-                @if (!string.IsNullOrEmpty(_symFilter))
+        <div class="sn-bar">
+            <div class="sn-chips" role="group" aria-label="Show">
+                @foreach (var f in _filters.Where(f => f.N > 0 || f.Key == "ALL" || f.Key == _fKey))
                 {
-                    <div class="sl-banner">
-                        Showing only <b>@_symFilter</b> — @_filtered.Count signals
-                        <button @onclick="()=>{_symFilter=string.Empty;Refilter();}">✕ Clear</button>
-                    </div>
+                    <button class="@(_fKey == f.Key ? "on" : "")" aria-pressed="@(_fKey == f.Key)" @onclick="() => { _fKey = f.Key; _symFilter = string.Empty; Refilter(); }">@f.Label <span>@f.N</span></button>
                 }
+            </div>
+            <input type="search" placeholder="Coin or reason" aria-label="Search" value="@_q" @oninput="OnSearch" />
+            <select aria-label="Order" @onchange="OnSort"><option value="time">Newest first</option><option value="conf">Highest confidence</option><option value="sym">By coin</option></select>
+        </div>
 
-                <div class="sl-feed-meta">
-                    Showing <b>@Math.Min(_filtered.Count, 60)</b> of <b>@_filtered.Count</b> signals
-                    @if (_filtered.Count > 60) { <span class="sl-dim"> · use filters to narrow down</span> }
-                </div>
-
+        <div class="sn-cols">
+            <div>
+                @if (!string.IsNullOrEmpty(_symFilter)) { <p class="sn-only">Only @_symFilter. <button @onclick="() => { _symFilter = string.Empty; Refilter(); }">Show all coins</button></p> }
+                @if (_filtered.Count == 0) { <p class="sn-none">Nothing matches. Change the search or the filter.</p> }
                 @foreach (var r in _filtered.Take(60))
                 {
-                    bool isLong = r.Side == "Buy";
-                    bool isSel  = _selId == SigId(r);
-                    string ccls = r.Confidence >= 70 ? "cc-hi" : r.Confidence >= 50 ? "cc-mid" : "cc-lo";
-
-                    <div class="sl-card @(isSel?"sl-sel":"") @(isLong?"sl-long":"sl-short")"
-                         @onclick="()=>Toggle(r)">
-
-                        <!-- ── ROW 1: Symbol + Side + Time + Reason ── -->
-                        <div class="sl-row1">
-                            <div class="sl-row1-left">
-                                <!-- Symbol — biggest text, most important -->
-                                <span class="sl-sym @(isLong?"sl-up":"sl-dn")">@r.Symbol</span>
-                                <!-- Side badge -->
-                                <span class="sl-side @(isLong?"side-l":"side-s")">
-                                    @(isLong ? "▲ LONG" : "▼ SHORT")
-                                </span>
-                                <!-- Stage -->
-                                @if (!string.IsNullOrEmpty(r.Stage)) { <span class="sl-stage">@r.Stage</span> }
-                            </div>
-                            <div class="sl-row1-right">
-                                @if (r.Reason != null && r.Reason.Contains("_VWAP"))
-                                {
-                                    <span class="sl-confirm-badge" title="This signal's direction was confirmed by VWAP">VWAP✓</span>
-                                }
-                                @if (r.Reason != null && r.Reason.Contains("_HTF"))
-                                {
-                                    <span class="sl-confirm-badge" title="This signal's direction was confirmed by the higher-timeframe structure of the same symbol">HTF✓</span>
-                                }
-                                <!-- Block reason — color coded -->
-                                <span class="sl-outcome sl-outcome-@r.Outcome.ToLowerInvariant()" title="@OutcomeHint(r)">
-                                    @OutcomeLabel(r)
-                                </span>
-                                <!-- Time — readable size -->
-                                <span class="sl-time">@r.Time.ToLocalTime().ToString("dd.MM  HH:mm:ss")</span>
-                            </div>
-                        </div>
-
-                        <!-- ── ROW 2: Confidence bar + Regime ── -->
-                        <div class="sl-row2">
-                            <div class="sl-conf-wrap">
-                                <div class="sl-conf-track">
-                                    <div class="sl-conf-bar @ccls" style="width:@r.Confidence%"></div>
-                                </div>
-                                <span class="sl-conf-pct @ccls">@r.Confidence%</span>
-                            </div>
-                            @if (r.Regime != VertexAutoTradeBinance8.Models.MarketRegime.Unknown)
-                            {
-                                <span class="sl-regime @RegCls(r.Regime)">@RegStr(r.Regime)</span>
-                            }
-                        </div>
-
-                        <!-- ── ROW 3: Key numbers ── -->
-                        <div class="sl-nums">
-                            <div class="sl-num">
-                                <div class="sl-nl">Entry Price</div>
-                                <div class="sl-nv">
-                                    @FP(r.Entry)
-                                    @if (r.EntryRangeLow.HasValue && r.EntryRangeHigh.HasValue)
-                                    {
-                                        <span class="sl-entry-range" title="Acceptable entry zone">(@FP(r.EntryRangeLow.Value)–@FP(r.EntryRangeHigh.Value))</span>
-                                    }
-                                </div>
-                            </div>
-                            <div class="sl-num">
-                                <div class="sl-nl">Stop Loss</div>
-                                <div class="sl-nv sl-dn">@FP(r.StopLoss)</div>
-                            </div>
-                            @if (r.TakeProfits.Count > 0)
-                            {
-                                var tp1 = r.TakeProfits[0];
-                                var pct = r.Entry > 0 ? Math.Abs(tp1 - r.Entry) / r.Entry * 100m : 0m;
-                                <div class="sl-num">
-                                    <div class="sl-nl">TP1</div>
-                                    <div class="sl-nv sl-up">@FP(tp1) <span class="sl-tpct">+@pct.ToString("F1")%</span></div>
-                                </div>
-                            }
-                            <div class="sl-num">
-                                <div class="sl-nl">ATR</div>
-                                <div class="sl-nv">@r.ATR.ToString("G3")</div>
-                            </div>
-                            @if (r.StopLoss > 0 && r.Entry > 0)
-                            {
-                                var riskPct = Math.Abs(r.Entry - r.StopLoss) / r.Entry * 100m;
-                                <div class="sl-num">
-                                    <div class="sl-nl">Stop distance</div>
-                                    <div class="sl-nv">@riskPct.ToString("F2")%</div>
-                                </div>
-                            }
-                            @if (r.Vol > 0)
-                            {
-                                <div class="sl-num">
-                                    <div class="sl-nl">Volatility</div>
-                                    <div class="sl-nv">@r.Vol.ToString("P1")</div>
-                                </div>
-                            }
-                            @if (r.FreeBalance > 0)
-                            {
-                                <div class="sl-num">
-                                    <div class="sl-nl">Balance</div>
-                                    <div class="sl-nv">$@r.FreeBalance.ToString("F1")</div>
-                                </div>
-                            }
-                        </div>
-
-                        <div class="sl-thesis-brief">@ThesisBrief(r)</div>
-
-                        <!-- ── EXPANDED DETAIL ── -->
-                        @if (isSel)
+                    bool lng = r.Side == "Buy", open = _selId == SigId(r);
+                    decimal t1 = r.TakeProfits.Count > 0 ? r.TakeProfits[0] : 0m, dist = Math.Abs(r.Entry - r.StopLoss), rr = dist > 0 && t1 > 0 ? Math.Abs(t1 - r.Entry) / dist : 0m;
+                    <article class="sn-r @(open ? "open" : "")" @key="SigId(r)">
+                        <button class="sn-h" aria-expanded="@open" @onclick="() => Toggle(r)">
+                            <span class="sn-c"><b>@r.Symbol.Replace("USDT", "")</b><em class="@(lng ? "up" : "dn")">@(lng ? "Long" : "Short")</em></span>
+                            <span class="sn-o @r.Outcome.ToLowerInvariant()">@OutcomeLabel(r)</span>
+                            <span class="sn-n"><small>Entry</small>@FP(r.Entry)</span><span class="sn-n"><small>Stop</small>@FP(r.StopLoss)</span><span class="sn-n"><small>Target</small>@FP(t1)</span>
+                            <span class="sn-n"><small>Win per 1</small>@(rr > 0 ? rr.ToString("0.0") : "—")</span><span class="sn-n"><small>Confidence</small>@r.Confidence%</span>
+                            <time>@r.Time.ToLocalTime().ToString("d MMM, HH:mm")</time>
+                        </button>
+                        @if (open)
                         {
-                            <div class="sl-detail" @onclick:stopPropagation="true">
-                                <div class="sl-detail-grid">
-                                    <div class="sl-dr"><span class="sl-dl">Outcome</span><span class="sl-dv">@OutcomeLabel(r)</span></div>
-                                    <div class="sl-dr"><span class="sl-dl">Engine detail</span><span class="sl-dv mono">@(string.IsNullOrEmpty(r.Event) ? "—" : r.Event) @(r.Reason)</span></div>
-                                    <div class="sl-dr"><span class="sl-dl">Regime</span><span class="sl-dv @RegCls(r.Regime)">@RegStr(r.Regime)</span></div>
-                                    <div class="sl-dr"><span class="sl-dl">Slope</span><span class="sl-dv mono">@r.Slope.ToString("G4")</span></div>
-                                    <div class="sl-dr"><span class="sl-dl">Deviation</span><span class="sl-dv mono">@r.Deviation.ToString("G3")</span></div>
-                                    <div class="sl-dr"><span class="sl-dl">Notional</span><span class="sl-dv mono">$@r.AttemptNotional.ToString("F2")</span></div>
-                                    <div class="sl-dr"><span class="sl-dl">Min Notional</span><span class="sl-dv mono">$@r.RequiredMinNotional.ToString("F2")</span></div>
-                                    <div class="sl-dr"><span class="sl-dl">Smart Type</span><span class="sl-dv">@(r.SmartType.Length > 0 ? r.SmartType : "—")</span></div>
-                                    <div class="sl-dr"><span class="sl-dl">Stage</span><span class="sl-dv">@r.Stage</span></div>
-                                </div>
-                                @if (r.TakeProfits.Count > 0)
-                                {
-                                    <div class="sl-tps">
-                                        @foreach (var item in r.TakeProfits.Select((v, i) => new { v, i }))
-                                        {
-                                            var p2 = r.Entry > 0 ? Math.Abs(item.v - r.Entry) / r.Entry * 100m : 0m;
-                                            <span class="sl-tp @(item.i==0?"sl-tp1":"")">
-                                                TP@(item.i+1) @FP(item.v) <b>+@p2.ToString("F2")%</b>
-                                            </span>
-                                        }
-                                    </div>
-                                }
-                                <div class="sl-thesis">
-                                    <div class="sl-thesis-title">Setup thesis · quality assessment</div>
-                                    @((MarkupString)ThesisHtml(r))
-                                </div>
+                            <div class="sn-more">
+                                <p><b>@StrategyName(r.Reason).</b> @StrategyLogic(r.Reason, lng)</p>
+                                <p>@OutcomeHint(r)</p>
+                                <dl>
+                                    <div><dt>Quality</dt><dd>@QualityGrade(r).grade. @QualityGrade(r).gradeText</dd></div>
+                                    <div><dt>Market</dt><dd>@RegStr(r.Regime)</dd></div>
+                                    <div><dt>Risk to the stop</dt><dd>@(r.Entry > 0 ? (dist / r.Entry * 100).ToString("0.00") : "0")%</dd></div>
+                                    <div><dt>All targets</dt><dd>@string.Join(", ", r.TakeProfits.Select(FP))</dd></div>
+                                    @if (r.AttemptNotional > 0) { <div><dt>Order size</dt><dd>@r.AttemptNotional.ToString("0.00") USDT, minimum @r.RequiredMinNotional.ToString("0.00")</dd></div> }
+                                </dl>
+                                <a class="sn-go" href="@($"/market?sym={r.Symbol}")">Open the chart</a>
                             </div>
                         }
-
-                    </div>
+                    </article>
                 }
+                @if (_filtered.Count > 60) { <p class="sn-none">Showing the first 60 of @_filtered.Count. Narrow it down with a filter.</p> }
             </div>
-
-            <!-- ── SIDEBAR ───────────────────────── -->
-            <div class="sl-sidebar">
-
-                <!-- TOP SYMBOLS -->
-                <div class="sl-side-box">
-                    <div class="sl-side-title">📊 TOP SYMBOLS</div>
-                    @foreach (var g in _bySymbol.Take(12))
-                    {
-                        var pct = _all.Count > 0 ? g.Count * 100.0 / _all.Count : 0;
-                        var cc  = g.AvgConf >= 70 ? "cc-hi" : g.AvgConf >= 50 ? "cc-mid" : "cc-lo";
-                        <div class="sl-sr @(_symFilter==g.Symbol?"sl-sr-sel":"")"
-                             @onclick="()=>ToggleSym(g.Symbol)">
-                            <span class="sl-sr-sym">@g.Symbol</span>
-                            <div class="sl-sr-track">
-                                <div class="sl-sr-bar @cc" style="width:@Math.Min(100.0,pct*4)%"></div>
-                            </div>
-                            <span class="sl-sr-n">@g.Count</span>
-                            <span class="sl-sr-conf @cc">@g.AvgConf%</span>
-                        </div>
-                    }
-                </div>
-
-                <!-- BLOCK REASONS -->
-                <div class="sl-side-box">
-                    <div class="sl-side-title">🚫 BLOCK REASONS</div>
-                    @foreach (var g in _byReason.Take(10))
-                    {
-                        var pct = _all.Count > 0 ? g.Count * 100.0 / _all.Count : 0;
-                        <div class="sl-rr">
-                            <span class="sl-rr-name @RCls(g.Reason)" title="@g.Reason">@SR(g.Reason)</span>
-                            <div class="sl-rr-track">
-                                <div class="sl-rr-fill @RFill(g.Reason)" style="width:@Math.Min(100.0,pct*4)%"></div>
-                            </div>
-                            <span class="sl-rr-pct sl-dim">@pct.ToString("F0")%</span>
-                            <span class="sl-rr-n">@g.Count</span>
-                        </div>
-                    }
-                </div>
-
-            </div>
+            <aside>
+                @if (_byReason.Count > 0)
+                {
+                    <h2>Why setups were stopped</h2>
+                    <ul>@foreach (var g in _byReason.Take(8)) { <li><span>@g.Reason</span><i style="width:@(g.Count * 100.0 / _byReason[0].Count)%"></i><b>@g.Count</b></li> }</ul>
+                }
+                <h2>Coins with most signals</h2>
+                <ul>@foreach (var g in _bySymbol.Take(10)) { <li><button class="@(_symFilter == g.Symbol ? "on" : "")" @onclick="() => ToggleSym(g.Symbol)">@g.Symbol.Replace("USDT", "")</button><i style="width:@(g.Count * 100.0 / _bySymbol[0].Count)%"></i><b>@g.Count</b></li> }</ul>
+            </aside>
         </div>
     }
 </div>
-
-<style>
-:root{
-    --bg:#06080f;--bg2:rgba(10,16,26,.88);--bg3:rgba(16,24,40,.92);--bdr:rgba(0,255,156,.12);
-    --grn:#00ff9c;--red:#ff4d6a;--acc:#00d4ff;--yel:#fbbf24;
-    --txt:#e8f4ff;--dim:#5a7a96;
-    --mono:'JetBrains Mono','Fira Code',ui-monospace,monospace;
-}
-html,body{background:var(--bg)!important;color:var(--txt);font-size:14px;}
-.sl{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);min-height:100vh;padding-bottom:48px;}
-.sl-up{color:var(--grn)!important;}.sl-dn{color:var(--red)!important;}.sl-dim{color:var(--dim)!important;}.mono{font-family:var(--mono)!important;}
-.cc-hi{color:var(--grn)!important;}.cc-mid{color:var(--acc)!important;}.cc-lo{color:var(--red)!important;}
-
-/* HEADER */
-.sl-header{display:flex;align-items:center;justify-content:space-between;padding:20px 28px;background:linear-gradient(180deg,rgba(12,20,34,.95),rgba(8,12,20,.9));border-bottom:1px solid rgba(0,212,255,.15);box-shadow:0 4px 24px rgba(0,0,0,.35);backdrop-filter:blur(12px);}
-.sl-title{font-size:20px;font-weight:800;letter-spacing:1px;color:var(--acc);text-shadow:0 0 16px rgba(0,212,255,.4);}
-.sl-sub{font-size:12px;color:var(--dim);margin-top:3px;}
-.sl-header-stats{display:flex;gap:20px;}
-.sl-hs{text-align:center;padding:8px 16px;background:var(--bg3);border:1px solid var(--bdr);border-radius:8px;min-width:80px;}
-.sl-hs-val{font-family:var(--mono);font-size:22px;font-weight:700;}
-.sl-hs-lab{font-size:10px;color:var(--dim);letter-spacing:1px;margin-top:2px;}
-.sl-hs-up .sl-hs-val{color:var(--grn);}
-.sl-hs-dn .sl-hs-val{color:var(--red);}
-.sl-hs-hi .sl-hs-val{color:var(--grn);}
-.sl-hs-err .sl-hs-val{color:var(--yel);}
-
-/* TOOLBAR */
-.sl-toolbar{display:flex;align-items:center;justify-content:space-between;padding:12px 28px;background:var(--bg2);border-bottom:1px solid var(--bdr);gap:12px;flex-wrap:wrap;}
-.sl-chips{display:flex;gap:6px;flex-wrap:wrap;}
-.sl-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 14px;background:var(--bg3);border:1px solid var(--bdr);border-radius:20px;color:var(--dim);font-size:13px;cursor:pointer;transition:all .15s;}
-.sl-chip:hover{border-color:var(--acc);color:var(--txt);}
-.sl-chip-on{background:rgba(31,111,235,.15);border-color:var(--acc);color:var(--txt);}
-.sl-chip-n{font-family:var(--mono);font-size:11px;background:var(--bg);border-radius:10px;padding:1px 6px;}
-.sl-tools{display:flex;gap:8px;}
-.sl-search-box{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--bdr);border-radius:8px;padding:0 10px;}
-.sl-search{background:transparent;border:none;color:var(--txt);padding:7px 2px;font-size:13px;width:200px;outline:none;}
-.sl-search::placeholder{color:var(--dim);}
-.sl-clear{background:none;border:none;color:var(--dim);cursor:pointer;font-size:13px;padding:0 4px;}
-.sl-clear:hover{color:var(--red);}
-.sl-select{background:var(--bg3);border:1px solid var(--bdr);color:var(--txt);padding:7px 12px;border-radius:8px;font-size:13px;}
-
-/* EMPTY */
-.sl-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:80px 20px;color:var(--dim);text-align:center;}
-.sl-empty-icon{font-size:48px;}
-.sl-empty-title{font-size:18px;font-weight:600;color:var(--txt);}
-.sl-empty-sub{font-size:13px;}
-
-/* LAYOUT */
-.sl-layout{display:grid;grid-template-columns:1fr 280px;min-height:calc(100vh - 130px);}
-.sl-feed{background:var(--bg);border-right:1px solid var(--bdr);}
-.sl-sidebar{background:var(--bg);}
-
-/* BANNER + META */
-.sl-banner{display:flex;align-items:center;gap:8px;padding:10px 20px;background:rgba(31,111,235,.08);border-bottom:1px solid var(--bdr);font-size:13px;color:var(--dim);}
-.sl-banner b{color:var(--acc);}
-.sl-banner button{background:none;border:1px solid var(--bdr);border-radius:10px;color:var(--dim);padding:1px 8px;font-size:12px;cursor:pointer;margin-left:auto;}
-.sl-feed-meta{padding:10px 20px 6px;font-size:12px;color:var(--dim);border-bottom:1px solid var(--bdr);}
-.sl-feed-meta b{color:var(--txt);}
-
-/* ── SIGNAL CARD ──────────────────────────────── */
-.sl-card{
-    padding:14px 20px;border-bottom:1px solid rgba(0,212,255,.08);
-    cursor:pointer;transition:background .15s,box-shadow .15s,border-color .15s;
-    border-left:3px solid transparent;background:transparent;
-}
-.sl-card:hover{background:rgba(0,212,255,.04);box-shadow:inset 0 0 24px rgba(0,212,255,.03);}
-.sl-sel{background:rgba(0,212,255,.07)!important;box-shadow:inset 3px 0 0 var(--acc);}
-.sl-long:hover,.sl-sel.sl-long{border-left-color:var(--grn);}
-.sl-short:hover,.sl-sel.sl-short{border-left-color:var(--red);}
-
-/* ROW 1 */
-.sl-row1{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px;}
-.sl-row1-left{display:flex;align-items:center;gap:10px;}
-.sl-row1-right{display:flex;align-items:center;gap:12px;}
-
-/* Symbol — big and bold, most important */
-.sl-sym{font-family:var(--mono);font-size:18px;font-weight:700;}
-
-/* Side badge */
-.sl-side{font-size:11px;font-weight:700;letter-spacing:.5px;padding:3px 10px;border-radius:4px;}
-.side-l{background:rgba(63,185,80,.12);color:var(--grn);border:1px solid rgba(63,185,80,.2);}
-.side-s{background:rgba(248,81,73,.12);color:var(--red);border:1px solid rgba(248,81,73,.2);}
-
-/* Outcome badge */
-.sl-outcome{font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid transparent;white-space:nowrap;}
-.sl-outcome-approved{color:#34d399;background:rgba(52,211,153,.10);border-color:rgba(52,211,153,.35);}
-.sl-outcome-blocked{color:#f87171;background:rgba(248,113,113,.10);border-color:rgba(248,113,113,.35);}
-.sl-outcome-signal{color:#93a4bf;background:rgba(147,164,191,.08);border-color:rgba(147,164,191,.25);}
-/* Stage */
-.sl-stage{font-size:11px;color:var(--dim);background:var(--bg3);padding:2px 7px;border-radius:4px;}
-
-/* Reason badge */
-.sl-reason-badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:6px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.sl-confirm-badge{font-size:10px;font-weight:700;background:rgba(34,197,94,.12);color:#22c55e;padding:2px 7px;border-radius:5px;cursor:help;}
-.sl-entry-range{font-size:10px;color:var(--dim,#64748b);margin-left:5px;font-weight:500;cursor:help;}
-.rc-exec{background:rgba(248,81,73,.12);color:var(--red);border:1px solid rgba(248,81,73,.2);}
-.rc-bal{background:rgba(227,179,65,.1);color:var(--yel);border:1px solid rgba(227,179,65,.2);}
-.rc-min{background:rgba(227,179,65,.08);color:var(--yel);border:1px solid rgba(227,179,65,.15);}
-.rc-other{background:var(--bg3);color:var(--dim);border:1px solid var(--bdr);}
-
-/* Time — clear and readable */
-.sl-time{font-family:var(--mono);font-size:13px;color:var(--txt);opacity:.8;white-space:nowrap;letter-spacing:.3px;}
-
-/* ROW 2 - confidence */
-.sl-row2{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
-.sl-conf-wrap{display:flex;align-items:center;gap:8px;flex:1;}
-.sl-conf-track{flex:1;height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;}
-.sl-conf-bar{height:100%;border-radius:3px;transition:width .3s;}
-.sl-conf-bar.cc-hi{background:var(--grn);}
-.sl-conf-bar.cc-mid{background:var(--acc);}
-.sl-conf-bar.cc-lo{background:var(--red);}
-.sl-conf-pct{font-family:var(--mono);font-size:14px;font-weight:700;min-width:38px;text-align:right;}
-.sl-regime{font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--bg3);white-space:nowrap;}
-.rc-bull{color:var(--grn)!important;}.rc-bear{color:var(--red)!important;}.rc-range{color:var(--yel)!important;}.rc-sq{color:var(--acc)!important;}
-
-/* ROW 3 - numbers */
-.sl-nums{display:flex;gap:24px;flex-wrap:wrap;}
-.sl-num{display:flex;flex-direction:column;gap:2px;}
-.sl-nl{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);font-weight:600;}
-.sl-nv{font-family:var(--mono);font-size:14px;font-weight:600;}
-.sl-tpct{font-size:11px;color:var(--grn);margin-left:4px;}
-
-/* EXPANDED DETAIL */
-.sl-detail{margin-top:14px;padding-top:14px;border-top:1px dashed var(--bdr);}
-.sl-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-bottom:12px;border:1px solid var(--bdr);border-radius:6px;overflow:hidden;}
-.sl-dr{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-bottom:1px solid var(--bdr);gap:8px;font-size:13px;}
-.sl-dr:nth-child(odd){background:rgba(255,255,255,.015);}
-.sl-dr:last-child,.sl-dr:nth-last-child(2):nth-child(odd){border-bottom:none;}
-.sl-dl{color:var(--dim);white-space:nowrap;}
-.sl-dv{font-family:var(--mono);font-size:12px;text-align:right;word-break:break-all;}
-.sl-tps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
-.sl-tp{font-family:var(--mono);font-size:12px;background:rgba(63,185,80,.08);border:1px solid rgba(63,185,80,.2);color:var(--grn);padding:3px 10px;border-radius:4px;}
-.sl-tp1{background:rgba(63,185,80,.15);font-weight:600;}
-.sl-tp b{color:var(--grn);margin-left:4px;}
-.sl-hint{font-size:12px;color:var(--dim);background:var(--bg3);border-radius:6px;padding:10px 12px;line-height:1.6;border:1px solid var(--bdr);}
-
-.sl-thesis-brief{margin-top:10px;font-size:12.5px;color:var(--txt);line-height:1.55;opacity:.92;}
-.sl-thesis{margin-top:4px;font-size:12.5px;color:var(--txt);background:rgba(31,111,235,.06);border-radius:8px;padding:12px 14px;line-height:1.65;border:1px solid rgba(31,111,235,.25);}
-.sl-thesis-title{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc);margin-bottom:8px;}
-.sl-thesis ul{margin:6px 0 0 0;padding-left:18px;}
-.sl-thesis li{margin:3px 0;color:var(--dim);}
-.sl-thesis li b{color:var(--txt);font-weight:600;}
-.sl-thesis .tq{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;}
-.sl-thesis .tq-a{background:rgba(46,204,113,.15);color:var(--grn);}
-.sl-thesis .tq-b{background:rgba(31,111,235,.15);color:var(--acc);}
-.sl-thesis .tq-c{background:rgba(241,196,15,.12);color:var(--yel);}
-.sl-thesis .tq-d{background:rgba(231,76,60,.12);color:var(--red);}
-
-
-/* SIDEBAR */
-.sl-side-box{padding:16px 18px;border-bottom:1px solid var(--bdr);}
-.sl-side-title{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-bottom:12px;}
-
-/* Symbol rows */
-.sl-sr{display:flex;align-items:center;gap:8px;padding:7px 4px;border-radius:6px;cursor:pointer;transition:background .1s;font-size:13px;}
-.sl-sr:hover{background:var(--bg3);}
-.sl-sr-sel{background:rgba(31,111,235,.1)!important;}
-.sl-sr-sym{font-family:var(--mono);font-weight:700;font-size:13px;color:var(--acc);min-width:96px;}
-.sl-sr-track{flex:1;height:5px;background:var(--bdr);border-radius:3px;overflow:hidden;}
-.sl-sr-bar{height:100%;border-radius:3px;}
-.sl-sr-bar.cc-hi{background:var(--grn);}.sl-sr-bar.cc-mid{background:var(--acc);}.sl-sr-bar.cc-lo{background:var(--red);}
-.sl-sr-n{font-family:var(--mono);font-size:12px;color:var(--dim);min-width:26px;text-align:right;}
-.sl-sr-conf{font-family:var(--mono);font-size:12px;min-width:34px;text-align:right;}
-
-/* Reason rows */
-.sl-rr{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;}
-.sl-rr-name{font-weight:600;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;}
-.sl-rr-track{flex:1;height:5px;background:var(--bdr);border-radius:3px;overflow:hidden;}
-.sl-rr-fill{height:100%;border-radius:3px;opacity:.7;}
-.sl-rr-fill.rc-exec{background:var(--red);}.sl-rr-fill.rc-bal{background:var(--yel);}.sl-rr-fill.rc-other{background:var(--dim);}
-.sl-rr-pct{font-family:var(--mono);font-size:11px;min-width:28px;text-align:right;}
-.sl-rr-n{font-family:var(--mono);font-size:12px;font-weight:600;min-width:26px;text-align:right;}
-
-@@media(max-width:1000px){.sl-layout{grid-template-columns:1fr;}.sl-sidebar{border-top:1px solid var(--bdr);}}
-@@media(max-width:700px){.sl-header{flex-direction:column;gap:12px;}.sl-header-stats{flex-wrap:wrap;gap:8px;}.sl-toolbar{flex-direction:column;}}
-
-/* Neon glass Signal Log */
-.sl-header-stats > div,.sl-stat-chip,.sl-filter-chip{
-  background:rgba(0,212,255,.06)!important;
-  border:1px solid rgba(0,212,255,.14)!important;
-  border-radius:10px!important;
-  backdrop-filter:blur(8px);
-}
-.sl-detail,.sl-expand,.sl-thesis-box,.sl-quality{
-  background:rgba(8,14,24,.8)!important;
-  border:1px solid rgba(0,212,255,.12)!important;
-  border-radius:12px!important;
-  box-shadow:0 0 20px rgba(0,212,255,.06)!important;
-}
-.side-l{background:rgba(0,255,156,.1)!important;color:var(--grn)!important;border:1px solid rgba(0,255,156,.3)!important;box-shadow:0 0 10px rgba(0,255,156,.15);}
-.side-s{background:rgba(255,77,106,.1)!important;color:var(--red)!important;border:1px solid rgba(255,77,106,.3)!important;box-shadow:0 0 10px rgba(255,77,106,.15);}
-.sl-sidebar{border-left:1px solid rgba(0,212,255,.1)!important;background:rgba(6,10,18,.9)!important;}
-
-</style>
 
 @code {
     record SymG(string Symbol, int Count, int AvgConf);
@@ -637,6 +228,7 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:14px;}
     List<MissedRec> Consolidate(List<MissedRec> rows, List<ApprovedRef> approved)
     {
         var clean = rows.Where(r => !IsBlankRec(r)).ToList();
+        foreach (var r in clean) r.Side = r.Side?.ToUpperInvariant() is "BUY" or "LONG" ? "Buy" : "Sell"; // the files use both spellings
         foreach (var r in clean) r.Time = AsUtc(r.Time);
         var decisions = clean.Where(IsDecisionRow).ToList();
         var used = new HashSet<MissedRec>();
@@ -660,7 +252,7 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:14px;}
                 result.Add(d);
                 continue;
             }
-            bool ok = approved.Any(a => a.Symbol == s.Symbol && a.Side == s.Side
+            bool ok = approved.Any(a => a.Symbol == s.Symbol && (a.Side.ToUpperInvariant() is "BUY" or "LONG") == (s.Side == "Buy")
                                         && Math.Abs((a.Utc - s.Time).TotalSeconds) <= 180);
             s.Outcome = ok ? "Approved" : "Signal";
             result.Add(s);
@@ -675,9 +267,9 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:14px;}
 
     string OutcomeLabel(MissedRec r) => r.Outcome switch
     {
-        "Approved" => "✓ Approved → Demo",
-        "Blocked"  => "⛔ " + BlockLabel(r),
-        _          => "• Signal, no decision yet"
+        "Approved" => "Sent to trading",
+        "Blocked"  => "Stopped: " + BlockLabel(r),
+        _          => "No decision recorded"
     };
 
     string OutcomeHint(MissedRec r) => r.Outcome == "Blocked"
@@ -723,14 +315,14 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:14px;}
         _filters = new()
         {
             new("ALL",   "All",          _all.Count),
-            new("LONG",  "▲ Long",       _all.Count(r => r.Side == "Buy")),
-            new("SHORT", "▼ Short",      _all.Count(r => r.Side == "Sell")),
-            new("OK",    "Approved",     _all.Count(r => r.Outcome == "Approved")),
-            new("BLK",   "Blocked",      _all.Count(r => r.Outcome == "Blocked")),
-            new("HIGH",  "Conf ≥ 70",    _all.Count(r => r.Confidence >= 70)),
-            new("EXEC",  "Exec Failed",  _execFail),
-            new("BAL",   "Low Balance",  _all.Count(r => r.Reason.Contains("Balance") || r.Reason.Contains("balance"))),
-            new("MIN",   "Min Notional", _all.Count(r => r.Reason.Contains("Notional") || r.Reason.Contains("TOO_SMALL"))),
+            new("LONG",  "Long",       _all.Count(r => r.Side == "Buy")),
+            new("SHORT", "Short",      _all.Count(r => r.Side == "Sell")),
+            new("OK",    "Traded",       _all.Count(r => r.Outcome == "Approved")),
+            new("BLK",   "Stopped",      _all.Count(r => r.Outcome == "Blocked")),
+            new("HIGH",  "Confidence 70+",    _all.Count(r => r.Confidence >= 70)),
+            new("EXEC",  "Order failed", _execFail),
+            new("BAL",   "Low balance",  _all.Count(r => r.Reason.Contains("Balance") || r.Reason.Contains("balance"))),
+            new("MIN",   "Too small",    _all.Count(r => r.Reason.Contains("Notional") || r.Reason.Contains("TOO_SMALL"))),
         };
 
         Refilter();
@@ -768,7 +360,6 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:14px;}
 
     void OnSearch(ChangeEventArgs e) { _q = e.Value?.ToString() ?? string.Empty; _symFilter = string.Empty; Refilter(); }
     void OnSort(ChangeEventArgs e) { _sort = e.Value?.ToString() ?? "time"; Refilter(); }
-    void ClearSearch() { _q = string.Empty; _symFilter = string.Empty; Refilter(); }
     void ToggleSym(string s) { _symFilter = _symFilter == s ? string.Empty : s; _fKey = "ALL"; Refilter(); }
     void Toggle(MissedRec r)
     {
@@ -789,38 +380,17 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:14px;}
 
     string RegStr(VertexAutoTradeBinance8.Models.MarketRegime r) => r switch
     {
-        VertexAutoTradeBinance8.Models.MarketRegime.StrongUpTrend   => "↑↑ Strong Bull",
-        VertexAutoTradeBinance8.Models.MarketRegime.UpTrend         => "↑ Bull",
-        VertexAutoTradeBinance8.Models.MarketRegime.StrongDownTrend => "↓↓ Strong Bear",
-        VertexAutoTradeBinance8.Models.MarketRegime.DownTrend       => "↓ Bear",
-        VertexAutoTradeBinance8.Models.MarketRegime.Range           => "↔ Range",
-        VertexAutoTradeBinance8.Models.MarketRegime.Squeeze         => "⊞ Squeeze",
-        _ => "— Unknown"
+        VertexAutoTradeBinance8.Models.MarketRegime.StrongUpTrend   => "Strong uptrend",
+        VertexAutoTradeBinance8.Models.MarketRegime.UpTrend         => "Uptrend",
+        VertexAutoTradeBinance8.Models.MarketRegime.StrongDownTrend => "Strong downtrend",
+        VertexAutoTradeBinance8.Models.MarketRegime.DownTrend       => "Downtrend",
+        VertexAutoTradeBinance8.Models.MarketRegime.Range           => "Range",
+        VertexAutoTradeBinance8.Models.MarketRegime.Squeeze         => "Squeeze",
+        _ => "Not recorded"
     };
 
-    string RegCls(VertexAutoTradeBinance8.Models.MarketRegime r) => r switch
-    {
-        VertexAutoTradeBinance8.Models.MarketRegime.StrongUpTrend or VertexAutoTradeBinance8.Models.MarketRegime.UpTrend     => "rc-bull",
-        VertexAutoTradeBinance8.Models.MarketRegime.StrongDownTrend or VertexAutoTradeBinance8.Models.MarketRegime.DownTrend => "rc-bear",
-        VertexAutoTradeBinance8.Models.MarketRegime.Range           => "rc-range",
-        VertexAutoTradeBinance8.Models.MarketRegime.Squeeze         => "rc-sq",
-        _ => "sl-dim"
-    };
 
-    string RCls(string r)
-    {
-        if (r.Contains("Exec") || r.Contains("EXEC") || r.Contains("Failed")) return "rc-exec";
-        if (r.Contains("Balance") || r.Contains("balance"))                    return "rc-bal";
-        if (r.Contains("Notional") || r.Contains("TOO_SMALL"))                 return "rc-min";
-        return "rc-other";
-    }
 
-    string RFill(string r)
-    {
-        if (r.Contains("Exec") || r.Contains("EXEC") || r.Contains("Failed")) return "rc-exec";
-        if (r.Contains("Balance") || r.Contains("Notional"))                   return "rc-bal";
-        return "rc-other";
-    }
 
     // Strips the _VWAP/_HTF confirmation suffixes (added when those
     // optional filters pass) before the reason text goes through SR()'s
@@ -828,27 +398,7 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:14px;}
     // "PULLBACK_EMA21_LONG_V2_VWAP_HTF" would truncate mid-tag into
     // something unreadable instead of showing the clean base reason
     // plus the dedicated VWAP✓/HTF✓ badges shown separately.
-    string CleanReason(string? reason)
-    {
-        if (string.IsNullOrEmpty(reason)) return reason ?? "";
-        return reason.Replace("_VWAP", "").Replace("_HTF", "");
-    }
 
-    string SR(string r) => r switch
-    {
-        _ when r.Contains("EXECUTION_FAILED") || r.Contains("ExecFailed") || r.Contains("ENTRY_FAILED") => "Exec Failed",
-        _ when r.Contains("Balance is zero")                          => "Balance Zero",
-        _ when r.Contains("InsufficientBalance") || r.Contains("INSUFFICIENT") => "Insufficient Bal",
-        _ when r.Contains("MinNotional") || r.Contains("TOO_SMALL")  => "Min Notional",
-        _ when r.Contains("DRY_RUN")                                  => "Dry Run",
-        _ when r.Contains("COOLDOWN")                                 => "Cooldown",
-        _ when r.Contains("AI_BLOCK") || r.Contains("AI_PNL")        => "AI Block",
-        _ when r.Contains("SIDE_NOT")                                 => "Side Blocked",
-        _ when r.Contains("OrderBook")                                => "OB Imbalance",
-        _ when r.Contains("TRAP")                                     => "Trap Detected",
-        _ when string.IsNullOrEmpty(r)                                => "Unknown",
-        _ => r.Length > 20 ? r[..20] + "…" : r
-    };
 
     string StrategyName(string reason)
     {
@@ -918,65 +468,7 @@ html,body{background:var(--bg)!important;color:var(--txt);font-size:14px;}
         return ("D", "tq-d", "Low priority — weak confluence or blocked before a clean fill");
     }
 
-    string ThesisBrief(MissedRec r)
-    {
-        bool isLong = string.Equals(r.Side, "Buy", StringComparison.OrdinalIgnoreCase);
-        var name = StrategyName(r.Reason);
-        var (g, _, gtxt) = QualityGrade(r);
-        decimal risk = r.Entry > 0 && r.StopLoss > 0 ? Math.Abs(r.Entry - r.StopLoss) / r.Entry * 100m : 0m;
-        decimal tp1 = r.TakeProfits != null && r.TakeProfits.Count > 0 ? r.TakeProfits[0] : 0m;
-        decimal rr = 0m;
-        if (r.Entry > 0 && r.StopLoss > 0 && tp1 > 0)
-            rr = Math.Abs(tp1 - r.Entry) / Math.Abs(r.Entry - r.StopLoss);
-        return $"{name} · {(isLong ? "Long" : "Short")} · conf {r.Confidence}% · risk {risk:F2}% · TP1≈{rr:F1}R · grade {g} — {gtxt}";
-    }
 
-    string ThesisHtml(MissedRec r)
-    {
-        bool isLong = string.Equals(r.Side, "Buy", StringComparison.OrdinalIgnoreCase);
-        var name = StrategyName(r.Reason);
-        var logic = StrategyLogic(r.Reason, isLong);
-        var (g, gcss, gtxt) = QualityGrade(r);
-
-        decimal riskPct = 0m, rr = 0m, atrPct = 0m;
-        if (r.Entry > 0 && r.StopLoss > 0)
-            riskPct = Math.Abs(r.Entry - r.StopLoss) / r.Entry * 100m;
-        decimal tp1 = r.TakeProfits != null && r.TakeProfits.Count > 0 ? r.TakeProfits[0] : 0m;
-        if (r.Entry > 0 && r.StopLoss > 0 && tp1 > 0)
-            rr = Math.Abs(tp1 - r.Entry) / Math.Abs(r.Entry - r.StopLoss);
-        if (r.Entry > 0 && r.ATR > 0)
-            atrPct = r.ATR / r.Entry * 100m;
-
-        string esc(string s) => System.Net.WebUtility.HtmlEncode(s ?? "");
-
-        var sb = new System.Text.StringBuilder();
-        sb.Append("<div><b>Why this signal fired</b></div>");
-        sb.Append("<ul>");
-        sb.Append($"<li><b>Strategy:</b> {esc(name)} <span class=\"mono\">({esc(r.Reason)})</span></li>");
-        sb.Append($"<li><b>Direction:</b> {(isLong ? "LONG — buy-side continuation / reclaim" : "SHORT — sell-side continuation / rejection")}</li>");
-        sb.Append($"<li><b>Logic:</b> {esc(logic)}</li>");
-        sb.Append($"<li><b>Invalidation (SL):</b> {r.StopLoss.ToString("G6", System.Globalization.CultureInfo.InvariantCulture)}");
-        if (riskPct > 0) sb.Append($" · ≈{riskPct:F2}% from entry");
-        sb.Append("</li>");
-        if (tp1 > 0)
-        {
-            sb.Append($"<li><b>Primary target (TP1):</b> {tp1.ToString("G6", System.Globalization.CultureInfo.InvariantCulture)}");
-            if (rr > 0) sb.Append($" · ≈{rr:F2}R");
-            sb.Append("</li>");
-        }
-        sb.Append($"<li><b>Confidence:</b> {r.Confidence}/100");
-        if (r.Score > 0) sb.Append($" · model score {r.Score}");
-        sb.Append("</li>");
-        if (atrPct > 0)
-            sb.Append($"<li><b>Volatility context:</b> ATR ≈ {atrPct:F2}% of price — {(atrPct < 0.3m ? "tight" : atrPct > 5m ? "very wide" : "normal")} for sizing</li>");
-        if (!string.IsNullOrWhiteSpace(r.Event) && !string.Equals(r.Event, "SIGNAL", StringComparison.OrdinalIgnoreCase))
-            sb.Append($"<li><b>Pipeline event:</b> {esc(r.Event)}</li>");
-        if (r.FreeBalance > 0 && r.FreeBalance < 50)
-            sb.Append($"<li><b>Account note:</b> free balance ${r.FreeBalance:F1} — micro-account constraints may resize or block live fills</li>");
-        sb.Append("</ul>");
-        sb.Append($"<span class=\"tq {gcss}\">Grade {g}</span> <span style=\"margin-left:8px;color:var(--dim)\">{esc(gtxt)}</span>");
-        return sb.ToString();
-    }
 
     public void Dispose() => _timer?.Dispose();
 }

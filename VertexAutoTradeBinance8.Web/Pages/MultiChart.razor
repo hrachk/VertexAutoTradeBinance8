@@ -7,6 +7,8 @@
 @inject BinanceClientFactory Factory
 @inject BinanceAlgoOrderService AlgoOrders
 @inject IJSRuntime JS
+@inject HistoricalDataReaderService Files
+@inject DemoAccountService Demo
 @inject VertexAutoTradeBinance8.Web.Services.Auth.LiveAccountGate Gate
 @implements IAsyncDisposable
 
@@ -15,12 +17,12 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 :root{
-  --bg:#0a0d12;--bg1:#0d1117;--bg2:#111827;--bdr:#1a1f2e;--bdr2:#263148;
-  --acc:#3b82f6;--grn:#22c55e;--red:#ef4444;--yel:#f59e0b;
-  --t0:#f1f5f9;--t1:#94a3b8;--t2:#475569;--t3:#1e2d47;
+  --bg:#0f1216;--bg1:#13161b;--bg2:#191d23;--bdr:#222831;--bdr2:#2c333d;
+  --acc:#4ea3ff;--grn:#1fc47f;--red:#f0465a;--yel:#e5a93a;
+  --t0:#e8ecf1;--t1:#8c96a4;--t2:#8c96a4;--t3:#8c96a4;
 }
-html,body{background:var(--bg);overflow:hidden;}
-.mc-root{display:flex;flex-direction:column;height:100vh;overflow:hidden;background:var(--bg);}
+
+.mc-root{display:flex;flex-direction:column;height:calc(100dvh - 80px);overflow:hidden;background:var(--bg);}
 
 /* ── TOPBAR ── */
 .mc-bar{
@@ -39,7 +41,7 @@ html,body{background:var(--bg);overflow:hidden;}
 .mc-layouts{display:flex;gap:2px;}
 .mc-lay{width:28px;height:24px;border-radius:4px;border:1px solid var(--bdr2);
   background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;
-  transition:all .12s;font-size:10px;font-weight:700;color:var(--t2);}
+  transition:all .12s;font-size:11.5px;font-weight:700;color:var(--t2);}
 .mc-lay:hover{border-color:var(--acc);color:var(--t0);}
 .mc-lay.on{border-color:var(--acc);background:rgba(59,130,246,.15);color:#93c5fd;}
 
@@ -53,10 +55,10 @@ html,body{background:var(--bg);overflow:hidden;}
 
 /* Position pills */
 .mc-pos-pill{display:flex;align-items:center;gap:4px;height:20px;padding:0 7px;
-  border-radius:3px;font-size:10px;font-weight:700;font-family:monospace;cursor:default;}
-.mc-pos-l{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);color:#4ade80;}
-.mc-pos-s{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);color:#f87171;}
-.up{color:#4ade80;}.dn{color:#f87171;}
+  border-radius:3px;font-size:11.5px;font-weight:700;cursor:default;}
+.mc-pos-l{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);color:#1fc47f;}
+.mc-pos-s{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);color:#f0465a;}
+.up{color:#1fc47f;}.dn{color:#f0465a;}
 
 .mc-back{margin-left:auto;display:flex;align-items:center;gap:4px;height:22px;padding:0 9px;
   background:transparent;border:1px solid var(--bdr2);border-radius:4px;
@@ -81,24 +83,24 @@ html,body{background:var(--bg);overflow:hidden;}
 .mc-ph{display:flex;align-items:center;gap:5px;height:28px;padding:0 8px;flex-shrink:0;
   background:var(--bg1);border-bottom:1px solid var(--bdr);user-select:none;}
 .mc-ph-sym{font-size:12px;font-weight:800;color:var(--t0);}
-.mc-ph-tf{font-size:9px;font-weight:700;color:var(--t2);background:var(--bdr);
+.mc-ph-tf{font-size:11.5px;font-weight:700;color:var(--t2);background:var(--bdr);
   padding:1px 5px;border-radius:2px;}
-.mc-ph-price{font-size:11px;font-weight:700;font-family:monospace;margin-left:auto;}
-.mc-ph-chg{font-size:10px;font-family:monospace;font-weight:700;}
+.mc-ph-price{font-size:11px;font-weight:700;margin-left:auto;}
+.mc-ph-chg{font-size:11.5px;font-weight:700;}
 .mc-ph-x{width:16px;height:16px;border:none;background:transparent;color:var(--t2);
   cursor:pointer;font-size:12px;line-height:1;border-radius:2px;
   display:flex;align-items:center;justify-content:center;}
 .mc-ph-x:hover{background:rgba(239,68,68,.15);color:var(--red);}
-.mc-pos-tag{font-size:9.5px;font-family:monospace;font-weight:800;
+.mc-pos-tag{font-size:11.5px;font-weight:800;
   padding:1px 5px;border-radius:2px;white-space:nowrap;}
-.mc-pt-l{background:rgba(34,197,94,.1);color:#4ade80;}
-.mc-pt-s{background:rgba(239,68,68,.1);color:#f87171;}
+.mc-pt-l{background:rgba(34,197,94,.1);color:#1fc47f;}
+.mc-pt-s{background:rgba(239,68,68,.1);color:#f0465a;}
 
 /* Panel TF row */
 .mc-ptfs{display:flex;gap:1px;padding:2px 6px;flex-shrink:0;
   background:rgba(10,13,18,.9);border-bottom:1px solid var(--bdr);}
-.mc-ptf{height:16px;padding:0 5px;background:none;border:none;
-  color:var(--t2);font-size:9px;font-weight:700;cursor:pointer;border-radius:2px;}
+.mc-ptf{height:22px;padding:0 7px;background:none;border:none;
+  color:var(--t2);font-size:11.5px;font-weight:700;cursor:pointer;border-radius:2px;}
 .mc-ptf:hover{color:var(--t0);background:var(--bdr2);}
 .mc-ptf.on{color:var(--acc);}
 
@@ -112,7 +114,7 @@ html,body{background:var(--bg);overflow:hidden;}
 .mc-spin{width:20px;height:20px;border:2px solid var(--bdr2);
   border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;}
 @@keyframes spin{to{transform:rotate(360deg);}}
-.mc-err{font-size:10px;color:var(--red);font-family:monospace;padding:8px;text-align:center;}
+.mc-err{font-size:11.5px;color:var(--red);padding:8px;text-align:center;}
 
 /* Add panel slot */
 .mc-add{background:var(--bg);display:flex;flex-direction:column;
@@ -139,18 +141,15 @@ html,body{background:var(--bg);overflow:hidden;}
   padding:8px 16px;cursor:pointer;border-bottom:1px solid var(--bdr);transition:background .1s;}
 .mc-picker-item:hover{background:var(--bg2);}
 .mc-picker-sym{font-size:12px;font-weight:700;color:var(--t0);}
-.mc-picker-price{font-size:11px;font-family:monospace;color:var(--t2);}
+.mc-picker-price{font-size:11px;color:var(--t2);}
+.main-content:has(.mc-root) .content{padding:0!important}
+@@media(max-width:860px){.mc-root{height:auto!important}.mc-grid{grid-template-columns:1fr!important;grid-template-rows:none!important;grid-auto-rows:62vh}}
 </style>
 
 <div class="mc-root">
 
   <!-- TOP BAR -->
   <div class="mc-bar">
-    <div class="mc-logo">VERTEX <span>AI</span></div>
-    <div class="mc-sep"></div>
-    <div class="mc-live"></div>
-    <div class="mc-sep"></div>
-
     <!-- Layout presets -->
     <div class="mc-layouts">
       @foreach (var (lay, label) in new[]{("c1","1"),("c2","2"),("c3","3"),("c4","4"),("c6","6")})
@@ -184,7 +183,6 @@ html,body{background:var(--bg);overflow:hidden;}
       }
     }
 
-    <a class="mc-back" href="/market">← Market</a>
   </div>
 
   <!-- CHART GRID -->
@@ -208,7 +206,7 @@ html,body{background:var(--bg);overflow:hidden;}
 
           <!-- Header -->
           <div class="mc-ph">
-            <span class="mc-ph-sym">@panel.Symbol.Replace("USDT","")<span style="color:var(--t3);font-size:10px">/USDT</span></span>
+            <span class="mc-ph-sym">@panel.Symbol.Replace("USDT","")<span style="color:var(--t3);font-size:11.5px">/USDT</span></span>
             <span class="mc-ph-tf">@panel.Tf</span>
             @foreach (var pos in myPos)
             {
@@ -225,7 +223,7 @@ html,body{background:var(--bg);overflow:hidden;}
               }
             }
             else { <span style="margin-left:auto"></span> }
-            <button class="mc-ph-x" @onclick:stopPropagation="true" @onclick="()=>RemovePanel(s)" title="Close">✕</button>
+            <button class="mc-ph-x" @onclick:stopPropagation="true" @onclick="()=>RemovePanel(s)" title="Close">×</button>
           </div>
 
           <!-- Per-panel TF -->
@@ -269,7 +267,7 @@ html,body{background:var(--bg);overflow:hidden;}
       <div class="mc-picker" @onclick:stopPropagation="true">
         <div class="mc-picker-head">
           <span>Select Symbol</span>
-          <button @onclick="ClosePicker">✕</button>
+          <button @onclick="ClosePicker">×</button>
         </div>
         <div class="mc-picker-inp">
           <input placeholder="Search BTCUSDT, ETH…"
@@ -282,10 +280,10 @@ html,body{background:var(--bg);overflow:hidden;}
             var symPos = _positions.FirstOrDefault(p => p.Symbol == sym2);
             <div class="mc-picker-item" @onclick="()=>PickSymbol(sym2)">
               <div style="display:flex;align-items:center;gap:6px;">
-                <span class="mc-picker-sym">@sym2.Replace("USDT","")<span style="color:var(--t2);font-size:10px"> /USDT</span></span>
+                <span class="mc-picker-sym">@sym2.Replace("USDT","")<span style="color:var(--t2);font-size:11.5px"> /USDT</span></span>
                 @if (symPos != null)
                 {
-                  <span class="mc-pos-tag @(symPos.Side=="LONG"?"mc-pt-l":"mc-pt-s")" style="font-size:9px">
+                  <span class="mc-pos-tag @(symPos.Side=="LONG"?"mc-pt-l":"mc-pt-s")" style="font-size:11.5px">
                     @(symPos.Side=="LONG"?"▲":"▼")
                   </span>
                 }
@@ -462,6 +460,16 @@ html,body{background:var(--bg);overflow:hidden;}
     // ── Positions ─────────────────────────────────────────────────
     async Task LoadPositionsAsync()
     {
+        if (!Gate.IsLive)
+        {
+            // Demo shows demo positions. Real ones appear only on the real account.
+            _positions = Demo.GetSnapshot().Positions.Select(p =>
+            {
+                var mark = Demo.GetLastPrice(p.Symbol); if (mark <= 0) mark = p.EntryPrice;
+                return new PositionInfo(p.Symbol, p.Side, p.EntryPrice, p.Qty, p.LiqPrice, p.UnrealizedPnl(mark));
+            }).ToList();
+            return;
+        }
         try
         {
             var client = Factory.TryCreateRestClient();
@@ -669,7 +677,12 @@ html,body{background:var(--bg);overflow:hidden;}
         var res = await client.UsdFuturesApi.ExchangeData.GetKlinesAsync(
             symbol, interval, limit: 300, ct: cts2.Token);
 
-        if (!res.Success || res.Data == null) return null;
+        if (!res.Success || res.Data == null)
+        {
+            // Binance does not answer: show the candles the Engine saved.
+            var saved = await Files.LoadAsync(symbol, tf, cts2.Token);
+            return saved.Count == 0 ? null : saved.TakeLast(300).ToList();
+        }
 
         // KlineDto is positional record: KlineDto(long OpenTime, decimal Open, High, Low, Close, Volume)
         // k.OpenTime from Binance is DateTime → convert to unix milliseconds
@@ -753,6 +766,7 @@ html,body{background:var(--bg);overflow:hidden;}
     // ── Open orders ──────────────────────────────────────────
     async Task LoadOpenOrdersAsync()
     {
+        if (!Gate.IsLive) { _openOrders = new(); return; }
         try
         {
             var client = Factory.TryCreateRestClient();

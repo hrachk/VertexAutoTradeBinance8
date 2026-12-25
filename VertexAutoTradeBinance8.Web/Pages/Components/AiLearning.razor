@@ -41,7 +41,7 @@
                 }
             </p>
             <div class="vxl-nav">
-                <a href="/help" class="vxl-chip">💬 Help</a>
+                <a href="/help" class="vxl-chip">Help</a>
                 <a href="/ai-dashboard" class="vxl-chip">◈ AI Dashboard</a>
                 <a href="/market" class="vxl-chip">▣ Market</a>
             </div>
@@ -145,8 +145,8 @@
                         <svg class="vxl-svg" viewBox="0 0 600 160" preserveAspectRatio="none">
                             <defs>
                                 <linearGradient id="gScore" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.35"/>
-                                    <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
+                                    <stop offset="0%" stop-color="#4ea3ff" stop-opacity="0.35"/>
+                                    <stop offset="100%" stop-color="#4ea3ff" stop-opacity="0"/>
                                 </linearGradient>
                             </defs>
                             @for (var g = 0; g <= 4; g++)
@@ -274,7 +274,7 @@
         <footer class="vxl-foot">
             <div class="vxl-foot-card">
                 <div class="vxl-foot-h">
-                    <span class="vxl-shield">🛡</span>
+                    <span class="vxl-shield"></span>
                     @(LangRu ? "Прозрачность, а не альфа" : "Transparency, not alpha")
                 </div>
                 <p>
@@ -292,7 +292,7 @@
             </div>
             <div class="vxl-foot-card">
                 <div class="vxl-foot-h">
-                    <span>🧊</span>
+                    <span></span>
                     @(LangRu ? "Данные из ai_learning.json" : "Data from ai_learning.json")
                 </div>
                 <p>
@@ -496,7 +496,7 @@
     };
 
     static string ScoreHex(int score) =>
-        score >= 75 ? "#22c55e" : score >= 50 ? "#eab308" : "#ef4444";
+        score >= 75 ? "#1fc47f" : score >= 50 ? "#eab308" : "#f0465a";
 
     static string ScoreTone(int score) =>
         score >= 70 ? "hi" : score >= 50 ? "mid" : "lo";
